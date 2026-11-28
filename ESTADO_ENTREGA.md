@@ -1,18 +1,19 @@
 # PaceFit AI — Lo implementado y lo pendiente
 
-**Fecha de corte:** 27/11/2026
+**Fecha de corte:** 28/11/2026
 
-**Versión del APK actual:** `0.3.0-beta.1` (código 3)
+**Versión del APK actual:** `0.3.0-beta.2` (código 4)
 
 **Rama de trabajo:** `integrante-4-diaz`
 
 ## Resumen
 
 La aplicación Android, la base SQLite y el servidor Supabase están implementados.
-El APK local actual se probó de nuevo contra el servidor real en Android 8 y Android 15:
-24 pruebas aprobadas en cada API, con el mismo hash antes y después de las ejecuciones.
-Los últimos informes de unitarias y Lint registran 32 aprobadas y 0 errores/17 advertencias;
-no se volvieron a ejecutar en esta etapa ni se invocó otra compilación.
+La edición visual aplica el kit local oscuro burdeos/coral, ilustración nativa decorativa,
+tarjetas, formularios y controles coherentes, sin inventar datos ni añadir módulos del prototipo.
+La nueva compilación aprobó 38 unitarias, Lint con 0 errores/17 advertencias y 24 instrumentadas
+en Android 8/API 26 y Android 15/API 35, con el mismo hash antes y después.
+La evidencia de la edición anterior permanece separada; no verifica automáticamente este APK.
 **La entrega original todavía no está cerrada al 100 %:** faltan probar Gemini con
 cinco fotos y completar la aceptación en teléfonos físicos, incluido el flujo de correo desde el APK.
 La clave/modelo Gemini ya se conectaron privadamente al servidor; se confirmó su presencia,
@@ -25,6 +26,9 @@ También aprobaron el respaldo cifrado de datos de aplicación y su ensayo de re
 aislada. Se instaló y ejecutó la tarea local diaria/de inicio de sesión para copiar y purgar.
 Esto no equivale a recuperar Auth/PITR ni a garantizar retención con el equipo apagado.
 Repositorio e historial: [GitHub, rama `integrante-4-diaz`](https://github.com/JOSEALEJANDRODIAZALI88/PROY-DISPOSITIVOS-2/tree/integrante-4-diaz).
+La publicación autorizada de esta actualización incorpora también la edición visual
+`0.3.0-beta.2` en `integrante-4-diaz`, junto con su kit de referencia y documentación.
+No incluye claves privadas, configuración local ni los APK de compilación.
 Esta actualización incorpora los asistentes, la guía física, la revalidación del APK,
 la recepción real de correo y el ensayo de respaldo, sin cerrar los pendientes externos.
 
@@ -33,6 +37,8 @@ la recepción real de correo y el ensayo de respaldo, sin cerrar los pendientes 
 ### Interfaz y almacenamiento
 
 - [x] Navegación organizada en **Inicio, Actividad, Ciudad y Perfil**.
+- [x] Estética burdeos/coral del kit local aplicada en Compose, con corazón explícitamente
+  decorativo, contraste comprobado y controles de al menos 48 dp.
 - [x] Cuenta, ajustes, privacidad y visor SQLite como pantallas secundarias.
 - [x] Crear, consultar, editar y eliminar el perfil de salud local.
 - [x] SQLite persistente mediante Room, con nueve tablas y migraciones 1 → 2 → 3.
@@ -108,16 +114,16 @@ encendido y el usuario conectado; la recuperación integral no está aceptada.
 
 | Comprobación | Resultado registrado |
 |---|---|
-| Último informe de unitarias Android, no repetido en esta etapa | 32 aprobadas |
-| Pruebas instrumentadas en Android 8 / API 26 | 24 aprobadas en el APK actual `a4e74835…` |
-| Pruebas instrumentadas en Android 15 / API 35 | 24 aprobadas en el mismo APK actual |
-| Último informe Lint, no repetido en esta etapa | 0 errores y 17 advertencias |
+| Unitarias Android de la edición visual | 38 aprobadas, incluidas seis de contraste |
+| Pruebas instrumentadas en Android 8 / API 26 | 24 aprobadas en el APK actual `b2aff72a…` |
+| Pruebas instrumentadas en Android 15 / API 35 | 24 aprobadas en el APK actual `b2aff72a…` |
+| Lint de la edición visual | 0 errores y 17 advertencias |
 | Pruebas SQL del backend local | 34 aprobadas |
 | Comprobaciones HTTP del backend local | 27 aprobadas |
 | Comprobaciones HTTPS contra Supabase cloud | 27 aprobadas |
 | Firma del APK actual | V2 verificada, un firmante |
 | Correo real → OTP público → renovación/cierre → limpieza de prueba | Aprobado en el asistente de escritorio |
-| Herramientas Python de aceptación/mantenimiento | 80 aprobadas; IA/SMTP/HTTP con dobles, no campo real |
+| Herramientas Python de aceptación/mantenimiento | 83 aprobadas; IA/SMTP/HTTP/ADB con dobles, no campo real |
 | Política del gateway Gemini, Node/TypeScript | 12 aprobadas con Google simulado; tipos Deno aprobados en las cuatro funciones |
 | Publicación Ciudad con foto preexistente y repetición del identificador | Regresión HTTPS aprobada: foto intacta, una fila, puntos sin duplicar y limpieza propia |
 | Gemini con imagen sintética pública | Inferencia real aprobada en 3.6; 3.8 había respondido 503. No son cinco fotos reales del usuario |
@@ -180,7 +186,8 @@ por el agente ni sustituye la aceptación Android.
 - [ ] Revisar funcionamiento con sensores ausentes y permisos denegados o aproximados.
 
 Estas pruebas requieren participación con un teléfono real; el emulador no las sustituye.
-El usuario indicó que **ahora no tiene teléfono**. Está disponible
+Se detectó un teléfono personal durante la edición visual, pero no se autorizó instalar,
+borrar o instrumentar sus datos. Está disponible
 `scripts/check-field-recording.py` para medir los tiempos de una copia privada cuando exista
 la grabación; datos sintéticos no cierran este pendiente.
 
@@ -196,7 +203,7 @@ la grabación; datos sintéticos no cierran este pendiente.
 - [ ] Mantener el límite Free: no habilitar servicios de pago para completar esas comprobaciones.
 - [ ] Registrar evidencias antes de marcar los tickets como Done.
 
-### E. Publicación en GitHub — completada
+### E. Publicación funcional anterior — completada
 
 - [x] Obtener autorización para publicar esta actualización.
 - [x] Revisar cambios y secretos; excluir claves, configuración privada y archivos de compilación.
@@ -210,17 +217,18 @@ La actualización posterior añade las herramientas y evidencias descritas en es
 Publicar código no cierra por sí solo la inferencia Gemini, la recuperación integral
 ni la aceptación física.
 
-### F. Revalidación del APK local — completada
+### F. Verificación de la edición visual — aprobada en emuladores dedicados
 
-- [x] Conservar por separado la compilación e informes anteriores de 32 unitarias y Lint.
+- [x] Compilar y ejecutar 38 unitarias y Lint para esta edición.
 - [x] Verificar firma y configuración HTTPS pública.
-- [x] Ejecutar las 24 instrumentadas en API 26/35 con el APK actual y comprobar hashes.
-- [x] Verificar en el servidor el borrado de las cuentas temporales de ambas ejecuciones.
+- [x] Ejecutar las 24 instrumentadas en API 35 con el APK actual y comprobar hashes.
+- [x] Ejecutar las 24 instrumentadas en API 26 con este mismo APK.
+- [x] Verificar en el servidor el borrado de las cuentas temporales de ambas APIs.
+- [x] Revisar las cuatro secciones, Cuenta y reflujo de Inicio/Perfil con fuente al 200 %.
 
-Los informes actuales corresponden al hash `a4e74835…`. Los de `d197592d…` se archivaron
-sin sobrescribir su evidencia histórica. No se recompiló ni se repitieron unitarias/Lint
-durante esta revalidación.
-Usar únicamente emuladores desechables sin datos personales para la instrumentación.
+Los informes API 26/35 actuales corresponden al hash `b2aff72a…`; los anteriores se archivan
+sin sobrescribir evidencia histórica. Usar únicamente emuladores desechables seleccionados
+por serie. El teléfono personal conectado no se instala, desinstala ni instrumenta.
 
 ## 4. Estado de los tickets incluidos
 
@@ -241,8 +249,9 @@ zonas competitivas, PDF ni módulos opcionales. No forman parte de esta entrega 
 
 - **APK:** `app/build/outputs/apk/debug/app-debug.apk`.
 - **Tipo:** compilación debug para desarrollo, no publicación Play Store.
-- **Tamaño actual:** 18.736.774 bytes.
-- **SHA-256 actual e instrumentado en ambas API:** `a4e74835603ee118da5990871012d897ba5270194866e5fc555086a8ddb06d21`.
+- **Tamaño actual:** 19.011.436 bytes.
+- **SHA-256 actual:** `b2aff72ab5f65cd733ec6aa65a86065b1c12f8331d021784f7acbb0a85174b2d`.
+- [Edición visual y referencias](docs/ESTETICA.md).
 - [Evidencias y limitaciones](docs/VERIFICACION.md).
 - [Configuración del servidor y asistentes privados](docs/SERVIDOR.md).
 - [Tablas SQLite y directorios](docs/SQLITE.md).

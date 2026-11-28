@@ -4,7 +4,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.*
+import com.pacefit.ai.ui.components.PaceButton as Button
+import com.pacefit.ai.ui.components.PaceOutlinedButton as OutlinedButton
+import com.pacefit.ai.ui.components.PaceFilterChip as FilterChip
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -20,6 +25,7 @@ fun ProfileEditor(state: ProfileUiState, viewModel: ProfileViewModel, padding: P
         if (!state.loaded || state.saving) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (state.storageError) Notice("No se pudo abrir el perfil. Vuelve a abrir la app antes de editar.", true)
         SurfaceCard {
+            FeatureLabel(Icons.Outlined.FavoriteBorder, "PERFIL LOCAL")
             ProfileField("Peso (kg)", state.draft.weight, enabled, state.errors["weight"]) { viewModel.edit(state.draft.copy(weight = it)) }
             ProfileField("Estatura (cm)", state.draft.height, enabled, state.errors["height"]) { viewModel.edit(state.draft.copy(height = it)) }
             ProfileField("Edad (años)", state.draft.age, enabled, state.errors["age"], KeyboardType.Number) { viewModel.edit(state.draft.copy(age = it)) }

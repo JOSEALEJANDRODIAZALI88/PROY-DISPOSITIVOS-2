@@ -6,6 +6,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.LocationCity
+import com.pacefit.ai.ui.components.PaceButton as Button
+import com.pacefit.ai.ui.components.PaceOutlinedButton as OutlinedButton
+import com.pacefit.ai.ui.components.PaceFilterChip as FilterChip
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -29,9 +34,12 @@ fun CityHub(local: LocalViewModel, cloud: CloudViewModel, create: (Boolean) -> U
     val session by cloud.session.collectAsStateWithLifecycle()
     var map by rememberSaveable { mutableStateOf(true) }
     Page("Una ciudad que cuidamos", "Recoge residuos o avisa de un problema. Tú decides qué publicar.") {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button({ create(true) }, Modifier.weight(1f), enabled = state.loaded && !state.storageError) { Text("Plogging") }
-            OutlinedButton({ create(false) }, Modifier.weight(1f), enabled = state.loaded && !state.storageError) { Text("Reportar") }
+        HeroCard {
+            FeatureLabel(Icons.Outlined.LocationCity, "TU CIUDAD, TU HUELLA")
+            Text("Pequeñas acciones.\nUn cambio que se ve.", style = MaterialTheme.typography.headlineSmall)
+            Text("Guarda tus recogidas y avisos. Publicarlos siempre es una decisión tuya.")
+            Button({ create(true) }, Modifier.fillMaxWidth(), enabled = state.loaded && !state.storageError) { Text("Plogging") }
+            OutlinedButton({ create(false) }, Modifier.fillMaxWidth(), enabled = state.loaded && !state.storageError) { Text("Reportar") }
         }
         OutlinedButton(history, Modifier.fillMaxWidth()) { Text("Mis registros · ${state.plogging.size + state.reports.size}") }
         Text("Mapa de la comunidad", style = MaterialTheme.typography.titleLarge)

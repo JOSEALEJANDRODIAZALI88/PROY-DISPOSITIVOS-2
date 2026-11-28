@@ -5,11 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
@@ -18,8 +14,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -28,17 +24,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.*
 import com.pacefit.ai.data.ActivitySessionEntity
+import com.pacefit.ai.ui.components.PaceButton as Button
+import com.pacefit.ai.ui.components.PaceOutlinedButton as OutlinedButton
+import com.pacefit.ai.ui.theme.PaceColors
+import com.pacefit.ai.ui.theme.PaceFitTheme
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val Forest = Color(0xFF175E49)
-private val AppColors = lightColorScheme(primary = Forest, onPrimary = Color.White,
-    secondary = Color(0xFF556A31), primaryContainer = Color(0xFFD9EDE2), onPrimaryContainer = Color(0xFF123B2F),
-    secondaryContainer = Color(0xFFE2EBCF), onSecondaryContainer = Color(0xFF123B2F),
-    tertiary = Color(0xFF406A77), tertiaryContainer = Color(0xFFD9EEF4), onTertiaryContainer = Color(0xFF123A44),
-    background = Color(0xFFF6F8F5), surface = Color.White, surfaceVariant = Color(0xFFEAF0E9), surfaceTint = Forest)
 private data class MainTab(val route: String, val label: String, val icon: ImageVector)
 private val tabs = listOf(MainTab("home", "Inicio", Icons.Default.Home),
     MainTab("activity", "Actividad", Icons.AutoMirrored.Filled.DirectionsRun), MainTab("city", "Ciudad", Icons.Default.LocationCity),
@@ -92,7 +86,7 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
         local.openDraft(plogging); cloud.resetSuggestion()
         nav.navigate(if (plogging) "city/new/plogging" else "city/new/report")
     }
-    MaterialTheme(colorScheme = AppColors, shapes = Shapes(medium = RoundedCornerShape(20.dp), large = RoundedCornerShape(28.dp))) {
+    PaceFitTheme {
         // In particular, an account deletion must not overlap new activity/profile/city actions.
         if (remote.busy) Dialog(onDismissRequest = {}) {
             Surface(shape = MaterialTheme.shapes.large) {
@@ -114,19 +108,25 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                     route.startsWith("city/new") -> "Nuevo registro"
                     route.startsWith("city/shared") -> "Publicación"
                     else -> "Detalle de actividad"
-                }, fontWeight = FontWeight.Bold) },
+                }, fontWeight = FontWeight.Bold, color = PaceColors.OnBackground) },
                     navigationIcon = { if (!main) IconButton({ nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") } },
-                    actions = { if (main) IconButton({ nav.navigate("settings") }, enabled = ready) { Icon(Icons.Default.Settings, "Ajustes") } })
+                    actions = { if (main) IconButton({ nav.navigate("settings") }, enabled = ready) { Icon(Icons.Default.Settings, "Ajustes", tint = PaceColors.Apricot) } },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = PaceColors.Background))
             },
             bottomBar = {
-                if (main) NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                if (main) NavigationBar(containerColor = PaceColors.Surface, tonalElevation = 0.dp) {
                     tabs.forEach { tab ->
                         NavigationBarItem(route == tab.route, {
                             nav.navigate(tab.route) {
                                 popUpTo(nav.graph.findStartDestination().id) { saveState = true }
                                 launchSingleTop = true; restoreState = true
                             }
-                        }, icon = { Icon(tab.icon, null) }, label = { Text(tab.label) }, enabled = ready)
+                        }, icon = { Icon(tab.icon, null) },
+                            label = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            enabled = ready,
+                            colors = NavigationBarItemDefaults.colors(selectedIconColor = PaceColors.Apricot,
+                                selectedTextColor = PaceColors.Apricot, indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                unselectedIconColor = PaceColors.Muted, unselectedTextColor = PaceColors.Muted))
                     }
                 }
             }, snackbarHost = { SnackbarHost(snackbar) },
@@ -154,13 +154,13 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                 composable("profile") {
                     Page("Tu espacio", "Salud privada y cuenta pública, siempre separadas.") {
                         SurfaceCard {
-                            Icon(Icons.Default.FavoriteBorder, null, tint = Forest)
+                            FeatureLabel(Icons.Default.FavoriteBorder, "SOLO EN TU TELÉFONO")
                             Text("Perfil de salud", style = MaterialTheme.typography.titleLarge)
                             Text(if (health.profile == null) "Aún no has creado tu perfil." else "Guardado solo en este teléfono.")
                             Button({ nav.navigate("health") }) { Text(if (health.profile == null) "Crear mi perfil" else "Editar mi perfil") }
                         }
                         SurfaceCard {
-                            Icon(Icons.Default.AccountCircle, null, tint = Forest)
+                            FeatureLabel(Icons.Default.AccountCircle, "COMUNIDAD")
                             Text("Cuenta de la comunidad", style = MaterialTheme.typography.titleLarge)
                             Text(account?.email ?: "Inicia sesión para publicar y consultar el mapa compartido.")
                             OutlinedButton({ nav.navigate("account") }) { Text(if (account == null) "Acceder a mi cuenta" else "Gestionar cuenta") }
@@ -188,21 +188,23 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
 @Composable
 private fun Dashboard(health: ProfileUiState, local: LocalUiState, sessions: List<ActivitySessionEntity>,
     profile: () -> Unit, activity: () -> Unit, plogging: () -> Unit, detail: (String) -> Unit) {
-    Page("Un paso por ti.\nOtro por tu ciudad.", "Tu actividad, tu bienestar y una ciudad más limpia.") {
-        Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.large) {
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(Icons.AutoMirrored.Filled.DirectionsRun, null, tint = Forest, modifier = Modifier.size(36.dp))
-                Text(if (sessions.any { it.endedAt == null }) "Tienes una actividad en curso" else "¿Salimos a movernos?",
-                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("Tu recorrido se guarda en privado, incluso con la pantalla apagada.")
-                Button(activity) { Text(if (sessions.any { it.endedAt == null }) "Continuar actividad" else "Ir a mi actividad") }
+    Page("Tu día, a tu ritmo.", "Un paso por ti. Otro por tu ciudad.") {
+        HeroCard {
+            FeatureLabel(Icons.Default.FavoriteBorder, "MOVIMIENTO Y BIENESTAR")
+            HeroMetric("${sessions.count { it.endedAt != null }}", "actividades finalizadas")
+            Text("Ilustración decorativa · sin lectura cardíaca", style = MaterialTheme.typography.labelSmall,
+                color = PaceColors.OnBackground)
+            Text(if (sessions.any { it.endedAt == null }) "Tienes una actividad en curso" else "¿Salimos a movernos?",
+                style = MaterialTheme.typography.titleLarge)
+            Text("Tu recorrido se guarda en privado, incluso con la pantalla apagada.")
+            Button(activity, Modifier.fillMaxWidth()) {
+                Icon(Icons.AutoMirrored.Filled.DirectionsRun, null, Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(if (sessions.any { it.endedAt == null }) "Continuar actividad" else "Ir a mi actividad")
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Metric("${sessions.count { it.endedAt != null }}", "actividades", Modifier.weight(1f))
-            Metric("${local.plogging.size}", "recogidas locales", Modifier.weight(1f))
-            Metric("${local.reports.count { !it.resolved }}", "avisos locales", Modifier.weight(1f))
-        }
+        MetricGrid(listOf("${local.plogging.size}" to "recogidas locales",
+            "${local.reports.count { !it.resolved }}" to "avisos locales pendientes"))
         if (health.profile == null) MenuCard(Icons.Default.FavoriteBorder, "Completa tu perfil", "Tus datos se quedan en SQLite", profile)
         MenuCard(Icons.Default.Eco, "Deja una huella positiva", "Registra una recogida de residuos", plogging)
         Text("Últimas actividades", style = MaterialTheme.typography.titleLarge)
@@ -212,52 +214,6 @@ private fun Dashboard(health: ProfileUiState, local: LocalUiState, sessions: Lis
     }
 }
 
-@Composable
-fun Page(title: String, subtitle: String = "", padding: PaddingValues = PaddingValues(), content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        if (title.isNotBlank()) Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        if (subtitle.isNotBlank()) Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        content()
-        Spacer(Modifier.height(12.dp))
-    }
-}
-@Composable
-fun SurfaceCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
-    }
-}
-@Composable
-fun Notice(message: String, error: Boolean = false) {
-    Surface(Modifier.fillMaxWidth(), color = if (error) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceVariant,
-        shape = MaterialTheme.shapes.medium) {
-        Text(message, Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
-    }
-}
-@Composable
-fun MenuCard(icon: ImageVector, title: String, subtitle: String, action: () -> Unit) {
-    Card(onClick = action, Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Row(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Icon(icon, null, tint = Forest)
-            Column(Modifier.weight(1f)) { Text(title, fontWeight = FontWeight.Bold); Text(subtitle, style = MaterialTheme.typography.bodySmall) }
-            Icon(Icons.Default.ChevronRight, null)
-        }
-    }
-}
-@Composable
-private fun Metric(value: String, label: String, modifier: Modifier) {
-    Column(modifier.background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp)).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
-        Text(label, style = MaterialTheme.typography.labelSmall)
-    }
-}
-@Composable
-fun ConfirmDialog(title: String, description: String, dismiss: () -> Unit, confirm: () -> Unit) {
-    AlertDialog(onDismissRequest = dismiss, title = { Text(title) }, text = { Text(description) },
-        confirmButton = { TextButton(confirm) { Text("Eliminar") } }, dismissButton = { TextButton(dismiss) { Text("Cancelar") } })
-}
 fun formatDate(time: Long): String = DateTimeFormatter.ofPattern("dd MMM yyyy · HH:mm", Locale.forLanguageTag("es"))
     .withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(time))
 fun decimal(value: Double): String = String.format(Locale.forLanguageTag("es"), "%.1f", value)

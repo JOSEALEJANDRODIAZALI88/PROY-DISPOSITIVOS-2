@@ -5,7 +5,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.*
+import com.pacefit.ai.ui.components.PaceOutlinedButton as OutlinedButton
+import com.pacefit.ai.ui.components.PaceFilterChip as FilterChip
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -22,15 +28,18 @@ fun SettingsScreen(local: LocalViewModel, data: () -> Unit, account: () -> Unit,
     val state by local.state.collectAsStateWithLifecycle()
     Page("A tu manera", "Controla cómo registras y qué compartes.") {
         SurfaceCard {
+            FeatureLabel(Icons.Outlined.Settings, "AJUSTES DE ACTIVIDAD")
             Text("Detección de transporte", style = MaterialTheme.typography.titleLarge)
             OutlinedTextField(state.windowDraft, { if (it.length <= 3) local.editWindow(it) },
                 Modifier.fillMaxWidth(), label = { Text("Ventana de detección (15–120 segundos)") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 enabled = state.loaded && !state.busy && !unfinished && !state.storageError, singleLine = true)
-            OutlinedButton(local::saveWindow, enabled = state.loaded && !state.busy && !unfinished && !state.storageError) { Text("Guardar ventana") }
+            OutlinedButton(local::saveWindow, modifier = Modifier.fillMaxWidth(),
+                enabled = state.loaded && !state.busy && !unfinished && !state.storageError) { Text("Guardar ventana") }
             Text("Los cambios se aplican a la siguiente actividad. No se clasifica correr como vehículo solo por superar 7 km/h.")
         }
         SurfaceCard {
+            FeatureLabel(Icons.Outlined.Lock, "PRIVACIDAD")
             Text("Privado por defecto", style = MaterialTheme.typography.titleLarge)
             Text("• Salud y rutas en SQLite del teléfono.\n• Fotos privadas, comprimidas y sin EXIF.\n• Publicación solo con consentimiento.\n• Sin permiso de cámara, almacenamiento ni ubicación «siempre».\n• Backup y transferencia Android deshabilitados.")
             Text("Abrir mapas consulta teselas de OpenStreetMap: el proveedor recibe tu IP y el área visible, no el perfil de salud ni una carga de tu recorrido.")
@@ -52,6 +61,7 @@ fun DataScreen(state: LocalUiState, viewModel: LocalViewModel, padding: PaddingV
         if (!state.loaded || state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (state.storageError) Notice("No se pudo abrir el almacenamiento.", true)
         SurfaceCard {
+            FeatureLabel(Icons.Outlined.Storage, "ALMACENAMIENTO LOCAL")
             Text("Rutas privadas", style = MaterialTheme.typography.titleLarge)
             SelectionContainer {
                 Text("Base de datos:\n${viewModel.databasePath}\n\nFotos de plogging:\n${viewModel.filesPath}/photos/plogging\n\nFotos de reportes:\n${viewModel.filesPath}/photos/reports")

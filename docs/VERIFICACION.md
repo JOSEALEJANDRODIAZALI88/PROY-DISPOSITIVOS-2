@@ -1,5 +1,56 @@
 # PaceFit AI — Registro de verificación
 
+## Edición visual nativa `0.3.0-beta.2` — 27–28/11/2026
+
+- Basada en `recursos/estetica/PaceFit_Studio.html` y su guía: tema burdeos/coral,
+  componentes, tarjetas, formularios, navegación y corazón decorativo nativo.
+  La referencia Dribbble respondió 202 sin imagen utilizable en la consulta automática:
+  no se afirma una comparación directa píxel a píxel con ella.
+  No se incorporan las 36 demostraciones ni métricas clínicas ficticias.
+- Compilación final aprobada mediante `assembleDebug`, `testDebugUnitTest`, `lintDebug`
+  y `assembleDebugAndroidTest`, con dos workers. **38 unitarias aprobadas**:
+  13 dominio local, 9 validación del perfil, 10 ViewModel y 6 contraste de la nueva paleta.
+  Lint: **0 errores y 17 advertencias**. La paleta no acredita por sí sola TalkBack ni
+  accesibilidad física completa.
+- **24 instrumentadas aprobadas en cada API 26 y 35**, emuladores nuevos desechables
+  `PaceFit_Style_API26_20261127` y `PaceFit_Style_API35_20261127`,
+  utilizados sucesivamente con la serie explícita `emulator-5556`.
+  Incluye perfil, borradores/rotación, tablas, fotografía/ubicación manual, GPS simulado,
+  migraciones, archivos, sesión cifrada y flujo HTTPS con OTP incorrecto/correcto,
+  publicación, sesión restaurada y borrado de cuenta temporal confirmado en el servidor.
+  También se comprueba la etiqueta que distingue la ilustración de una lectura cardíaca.
+  El helper verifica hashes antes/después y obtiene versión/código reales del APK con AAPT.
+- La primera ejecución API 26 falló al buscar el historial después de guardar: las
+  comprobaciones de fila, cantidad, coordenadas y foto ya habían aprobado.
+  Se sincronizó la prueba con el cierre del aviso y la llegada a la pantalla, sin retirar
+  esas comprobaciones; la repetición aprobó. El fallo se conserva en
+  `app/build/verification/style-api26-first-failure.txt`.
+- **83 pruebas Python aprobadas**: las 80 anteriores y tres nuevas del controlador de
+  evidencias, con ADB/cloud simulados. Antes de cada ejecución se archiva el par anterior
+  de metadatos/informe y se invalida su puntero actual: un fallo no hereda un éxito antiguo.
+- Revisión de capturas reales: cuatro secciones y acceso a Cuenta en API 26; Inicio y Perfil
+  con fuente al 200 % en API 35. Tarjetas y contenido se desplazan/reorganizan;
+  la navegación usa una línea con elipsis y conserva el texto semántico completo.
+  Las capturas están en el temporal aprobado `opencode/pacefit-style-api{26,35}-final/`,
+  fuera de Git. No son una aceptación de TalkBack ni del teléfono físico.
+- Un Android personal estaba conectado: **no se instaló, borró ni instrumentó**.
+  No se ejecutó `connectedDebugAndroidTest` indiscriminadamente. No hubo llamadas Gemini,
+  correos nuevos ni reenvío de fotografías del usuario en esta comprobación.
+- APK: `app/build/outputs/apk/debug/app-debug.apk`, código 4,
+  **19.011.436 bytes**, SHA-256
+  `b2aff72ab5f65cd733ec6aa65a86065b1c12f8331d021784f7acbb0a85174b2d`.
+  Firma V2 verificada, un firmante. Sin cambios a Room 3, migraciones o políticas de privacidad.
+- Informes: `app/build/verification/cloud-api{26,35}/{artifact.json,instrumentation.txt}`,
+  `app/build/test-results/testDebugUnitTest/` y `app/build/reports/lint-results-debug.html`.
+  Compilación de las pruebas sincronizadas: `app/build/verification/style-test-sync-build.log`.
+  Resumen final: `app/build/verification/visual-style/result.json`.
+  Ambas APIs terminaron con el mismo APK de aplicación y de pruebas; se cerraron únicamente
+  los emuladores dedicados iniciados para esta edición.
+  Los informes de versiones anteriores se conservan separados.
+  La edición visual no cierra cinco fotos Gemini, aceptación física ni recuperación integral.
+
+Guía: [ESTETICA.md](ESTETICA.md).
+
 ## Gateway corregido: 3.8 indisponible y alternativa 3.6 operativa — 27/11/2026
 
 - El asistente de cinco fotos mostró un 503 genérico. Ese mensaje no permitía atribuir

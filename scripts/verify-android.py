@@ -6,14 +6,31 @@ Gradle uninstall, personal phone, credentials in arguments or secret output.
 import datetime
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
+import uuid
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def apk_version(path):
+    """Read the binary, not a possibly later-edited versionName in the source tree."""
+    sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
+    if not sdk:
+        raise RuntimeError("Android SDK path is required to identify the actual APK.")
+    aapt = Path(sdk) / "build-tools/36.0.0/aapt.exe"
+    result = subprocess.run([str(aapt), "dump", "badging", str(path)],
+                            check=True, capture_output=True, text=True)
+    match = re.search(r"package: name='com\.pacefit\.ai' versionCode='(\d+)' versionName='([^']+)'",
+                      result.stdout)
+    if not match:
+        raise RuntimeError("The APK package/version could not be verified.")
+    return int(match.group(1)), match.group(2)
 
 
 def sha256(path):
@@ -49,6 +66,15 @@ def main(serial):
                         raise RuntimeError("Conflicting historical evidence; not overwritten.")
                     if not target.exists():
                         shutil.copy2(source, target)
+        else:
+            archive = ROOT / f"app/build/verification/cloud-{old_hash[:12]}-api{sdk}/runs" / uuid.uuid4().hex
+            archive.mkdir(parents=True, exist_ok=False)
+            for name in ("artifact.json", "instrumentation.txt"):
+                source = folder / name
+                if source.exists():
+                    shutil.copy2(source, archive / name)
+        # A failed run must not leave an earlier success attached to its new report.
+        metadata.unlink()
 
     subprocess.run(
         [sys.executable, str(ROOT / "scripts/cloud-admin.py"), "android-smoke", serial],
@@ -65,15 +91,16 @@ def main(serial):
         suite = ET.parse(report).getroot()
         for key in unit:
             unit[key] += int(suite.get(key, "0"))
-    if unit != {"tests": 32, "failures": 0, "errors": 0, "skipped": 0}:
+    if unit["tests"] < 32 or any(unit[key] != 0 for key in ("failures", "errors", "skipped")):
         raise RuntimeError("Unit evidence changed or is incomplete; inspect it separately.")
     lint = (ROOT / "app/build/reports/lint-results-debug.txt").read_text(encoding="utf-8")
     lint_result = re.search(r"(\d+) errors?, (\d+) warnings?", lint)
     if not lint_result:
         raise RuntimeError("Lint summary not found; evidence not certified.")
+    version_code, version_name = apk_version(apk)
     evidence = {
         "api": int(sdk), "serial": serial, "project": "ymfypllkcrqwfwihqzpf",
-        "version": "0.3.0-beta.1", "tests": 24, "failures": 0,
+        "version": version_name, "version_code": version_code, "tests": 24, "failures": 0,
         "cloud_account_deleted_verified": True,
         "otp_wrong_rejected_and_valid_accepted": True, "email_delivery_tested": False,
         "apk_bytes": apk.stat().st_size, "apk_sha256": apk_hash,

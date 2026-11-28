@@ -7,6 +7,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
@@ -21,6 +25,7 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
+import org.osmdroid.views.overlay.TilesOverlay
 
 data class MapPin(val id: String, val latitude: Double, val longitude: Double, val label: String)
 
@@ -37,6 +42,7 @@ fun MapPanel(points: List<RoutePointEntity> = emptyList(), segments: List<Transp
         }
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK); setMultiTouchControls(true)
+            overlayManager.tilesOverlay.setColorFilter(TilesOverlay.INVERT_COLORS)
             controller.setZoom(15.0)
             // Initial city viewport, not a fabricated GPS fix.
             controller.setCenter(GeoPoint(-16.5, -68.15))
@@ -47,8 +53,10 @@ fun MapPanel(points: List<RoutePointEntity> = emptyList(), segments: List<Transp
         map.onResume()
         onDispose { map.onPause(); map.onDetach() }
     }
-    Column {
-        AndroidView(factory = { map }, modifier = Modifier.fillMaxWidth().height(280.dp), update = {
+    SurfaceCard {
+        FeatureLabel(Icons.Outlined.Map, "MAPA REAL")
+        AndroidView(factory = { map }, modifier = Modifier.fillMaxWidth().height(280.dp)
+            .clip(RoundedCornerShape(16.dp)), update = {
             it.overlays.clear()
             points.zipWithNext().forEach { (a, b) ->
                 // Never draw across GPS gaps or pauses.
@@ -57,9 +65,9 @@ fun MapPanel(points: List<RoutePointEntity> = emptyList(), segments: List<Transp
                     it.overlays.add(Polyline().apply {
                         setPoints(listOf(GeoPoint(a.latitude, a.longitude), GeoPoint(b.latitude, b.longitude)))
                         outlinePaint.color = when (classification) {
-                            "ACTIVE" -> Color.rgb(23, 94, 73)
-                            "VEHICLE" -> Color.rgb(196, 101, 22)
-                            else -> Color.GRAY
+                            "ACTIVE" -> Color.rgb(255, 92, 88)
+                            "VEHICLE" -> Color.rgb(169, 91, 20)
+                            else -> Color.rgb(107, 88, 99)
                         }
                         outlinePaint.strokeWidth = 9f
                     })

@@ -14,9 +14,14 @@ La numeración PF es operativa y no sustituye los IDs RF/B/T del informe.
 - Rama del alcance local del Integrante 4 (Díaz): `integrante-4-diaz`.
 - Versión inicial: `0.1.0-beta.1`.
 - Edición local implementada: `0.2.0-local.1`; no equivale al cierre de los tickets originales.
-- Integración/rediseño actual: `0.3.0-beta.1`; Supabase Free desplegado y 27 comprobaciones HTTPS
+- Integración funcional: `0.3.0-beta.1`; Supabase Free desplegado y 27 comprobaciones HTTPS
   cloud aprobadas. SMTP/OTP Android probados y recepción real confirmada con el asistente de
   escritorio; inferencia Gemini y aceptación física del flujo Android siguen pendientes.
+- Edición visual autorizada: `0.3.0-beta.2`, kit local burdeos/coral y componentes nativos.
+  Conserva las cuatro secciones, datos y alcance; no implementa las 36 demostraciones del kit.
+  38 unitarias y 24 instrumentadas aprobadas en cada API 26/35 sobre el mismo APK.
+  Revisión visual de las cuatro secciones, Cuenta y fuente ampliada registrada.
+  La estética no cambia los criterios pendientes ni mueve tickets a Done.
 - Estados: Backlog → To Do → Análisis → Desarrollo → Testing → Despliegue → Done.
 - Límites: To Do 5; Análisis 2; Desarrollo 3; Testing 2; Despliegue 1. WIP activo máximo 8.
 - No mover a Done sin criterios verificados y evidencia. Una prueba escrita no equivale a una prueba ejecutada.

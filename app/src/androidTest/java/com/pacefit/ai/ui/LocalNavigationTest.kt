@@ -53,6 +53,11 @@ class LocalNavigationTest {
         } finally { Intents.release() }
     }
     @Test fun dataScreenShowsTablesColumnsAndPrivateDirectories() {
+        compose.waitUntil(20_000) {
+            compose.onAllNodesWithText("Tu día, a tu ritmo.").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Ilustración decorativa · sin lectura cardíaca")
+            .performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Perfil", useUnmergedTree = true).performClick()
         compose.onNodeWithText("Datos SQLite").performScrollTo().performClick()
         compose.waitUntil(20_000) { compose.onAllNodesWithText("Vista de hasta 50 filas", substring = true).fetchSemanticsNodes().isNotEmpty() }
@@ -79,7 +84,11 @@ class LocalNavigationTest {
         Assert.assertEquals(-16.5, entry.latitude, 0.0001)
         Assert.assertEquals("MEDIUM", entry.quantity)
         Assert.assertTrue(app.localRepository.photos.file(com.pacefit.ai.data.PhotoDirectory.PLOGGING, entry.photoName).exists())
+        dismissSavedNotice()
         compose.onNodeWithText("Mis registros · 1").performScrollTo().performClick()
+        compose.waitUntil(20_000) {
+            compose.onAllNodesWithText("Recogida · Medio").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText("Recogida · Medio").assertExists()
     }
     @Test fun profileDraftSurvivesNavigationAndRecreation() {

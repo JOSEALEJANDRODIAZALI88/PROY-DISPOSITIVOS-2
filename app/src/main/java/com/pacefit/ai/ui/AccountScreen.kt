@@ -2,14 +2,22 @@ package com.pacefit.ai.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material3.*
+import com.pacefit.ai.ui.components.PaceButton as Button
+import com.pacefit.ai.ui.components.PaceOutlinedButton as OutlinedButton
+import com.pacefit.ai.ui.components.PaceFilterChip as FilterChip
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AccountScreen(cloud: CloudViewModel, unfinishedActivity: Boolean, onErased: () -> Unit) {
     val state by cloud.state.collectAsStateWithLifecycle()
@@ -48,45 +56,49 @@ fun AccountScreen(cloud: CloudViewModel, unfinishedActivity: Boolean, onErased: 
         }
         val enabled = cloud.configured && state.loaded && !state.busy
         if (session == null) {
-            if (!verify) Row {
-                FilterChip(!create, { create = false }, label = { Text("Iniciar sesión") })
-                Spacer(Modifier.width(androidx.compose.ui.unit.Dp(8f)))
-                FilterChip(create, { create = true }, label = { Text("Crear cuenta") })
-            }
-            OutlinedTextField(email, { email = it.take(254) }, Modifier.fillMaxWidth(), label = { Text("Correo electrónico") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), singleLine = true, enabled = enabled)
-            if (verify) {
-                Notice("Introduce aquí el código completo que recibiste por correo. No lo envíes al chat.")
-                OutlinedTextField(emailCode, { emailCode = it.filter { char -> char in '0'..'9' }.take(8) },
-                    Modifier.fillMaxWidth(), label = { Text("Código de confirmación") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    visualTransformation = PasswordVisualTransformation(), singleLine = true, enabled = enabled)
-                Button({ cloud.verifyEmail(email, emailCode) },
-                    enabled = enabled && emailCode.length in setOf(6, 8) && email.contains('@'),
-                    modifier = Modifier.fillMaxWidth()) { Text("Confirmar mi correo") }
-                OutlinedButton({ cloud.resendConfirmation(email) }, enabled = enabled && email.contains('@')) {
-                    Text("Solicitar otro código")
+            SurfaceCard {
+                FeatureLabel(if (verify) Icons.Outlined.Email else Icons.Outlined.AccountCircle,
+                    if (verify) "CONFIRMA TU CORREO" else "TU ESPACIO EN LA COMUNIDAD")
+                if (!verify) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(!create, { create = false }, label = { Text("Iniciar sesión") })
+                    FilterChip(create, { create = true }, label = { Text("Crear cuenta") })
                 }
-                TextButton({ verify = false; emailCode = "" }, enabled = enabled) { Text("Volver a iniciar sesión") }
-            } else {
-                OutlinedTextField(password, { password = it.take(128) }, Modifier.fillMaxWidth(), label = { Text("Contraseña") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), visualTransformation = PasswordVisualTransformation(),
+                OutlinedTextField(email, { email = it.take(254) }, Modifier.fillMaxWidth(), label = { Text("Correo electrónico") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     singleLine = true, enabled = enabled)
-                if (create) {
-                    OutlinedTextField(name, { name = it.take(50) }, Modifier.fillMaxWidth(), label = { Text("Nombre público (2–50 caracteres)") },
-                        enabled = enabled, singleLine = true)
-                    CheckLine(consent, { consent = it }, "Acepto crear una cuenta pública. Solo se publicarán las fotos y ubicaciones que confirme; mi salud y mis rutas no se envían.", enabled)
-                    Text("Usa al menos 10 caracteres. Recibirás un código para confirmar tu correo.", style = MaterialTheme.typography.bodySmall)
-                }
-                Button({ cloud.signIn(email, password, create, name, consent) },
-                    enabled = enabled && (!create || consent && name.trim().length >= 2),
-                    modifier = Modifier.fillMaxWidth()) { Text(if (create) "Crear mi cuenta" else "Iniciar sesión") }
-                TextButton({ verify = true; password = ""; emailCode = "" }, enabled = enabled) {
-                    Text("Ya tengo un código de confirmación")
+                if (verify) {
+                    Notice("Introduce aquí el código completo que recibiste por correo. No lo envíes al chat.")
+                    OutlinedTextField(emailCode, { emailCode = it.filter { char -> char in '0'..'9' }.take(8) },
+                        Modifier.fillMaxWidth(), label = { Text("Código de confirmación") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        visualTransformation = PasswordVisualTransformation(), singleLine = true, enabled = enabled)
+                    Button({ cloud.verifyEmail(email, emailCode) },
+                        enabled = enabled && emailCode.length in setOf(6, 8) && email.contains('@'),
+                        modifier = Modifier.fillMaxWidth()) { Text("Confirmar mi correo") }
+                    OutlinedButton({ cloud.resendConfirmation(email) }, modifier = Modifier.fillMaxWidth(),
+                        enabled = enabled && email.contains('@')) { Text("Solicitar otro código") }
+                    TextButton({ verify = false; emailCode = "" }, enabled = enabled) { Text("Volver a iniciar sesión") }
+                } else {
+                    OutlinedTextField(password, { password = it.take(128) }, Modifier.fillMaxWidth(), label = { Text("Contraseña") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        visualTransformation = PasswordVisualTransformation(), singleLine = true, enabled = enabled)
+                    if (create) {
+                        OutlinedTextField(name, { name = it.take(50) }, Modifier.fillMaxWidth(), label = { Text("Nombre público (2–50 caracteres)") },
+                            enabled = enabled, singleLine = true)
+                        CheckLine(consent, { consent = it }, "Acepto crear una cuenta pública. Solo se publicarán las fotos y ubicaciones que confirme; mi salud y mis rutas no se envían.", enabled)
+                        Text("Usa al menos 10 caracteres. Recibirás un código para confirmar tu correo.", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Button({ cloud.signIn(email, password, create, name, consent) },
+                        enabled = enabled && (!create || consent && name.trim().length >= 2),
+                        modifier = Modifier.fillMaxWidth()) { Text(if (create) "Crear mi cuenta" else "Iniciar sesión") }
+                    TextButton({ verify = true; password = ""; emailCode = "" }, enabled = enabled) {
+                        Text("Ya tengo un código de confirmación")
+                    }
                 }
             }
         } else {
             SurfaceCard {
+                FeatureLabel(Icons.Outlined.AccountCircle, "SESIÓN PROTEGIDA")
                 Text(session!!.email, style = MaterialTheme.typography.titleLarge)
                 Text("Sesión persistente cifrada con Android Keystore.")
             }

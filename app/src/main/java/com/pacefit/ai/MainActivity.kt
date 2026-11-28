@@ -4,6 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.SystemBarStyle
+import android.graphics.Color
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pacefit.ai.ui.PaceFitRoot
 import com.pacefit.ai.ui.ProfileViewModel
@@ -14,7 +16,10 @@ import com.pacefit.ai.ui.CloudViewModel
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.rgb(16, 12, 13)),
+        )
         setContent {
             val app = application as PaceFitApplication
             val profile: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory(app.healthRepository))

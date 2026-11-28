@@ -2,6 +2,11 @@ package com.pacefit.ai.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
+import com.pacefit.ai.ui.components.PaceButton as Button
+import com.pacefit.ai.ui.components.PaceOutlinedButton as OutlinedButton
+import com.pacefit.ai.ui.components.PaceFilterChip as FilterChip
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -13,6 +18,7 @@ import com.pacefit.ai.domain.ActivityHint
 import com.pacefit.ai.domain.TransportClass
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 fun ActivityScreen(viewModel: ActivityViewModel, local: LocalViewModel, requestGps: (String) -> Unit, detail: (String) -> Unit) {
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
     val recording by viewModel.recording.collectAsStateWithLifecycle()
@@ -25,7 +31,8 @@ fun ActivityScreen(viewModel: ActivityViewModel, local: LocalViewModel, requestG
     var finish by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(current?.id) { viewModel.selectedId.value = current?.id }
     Page("Tu próxima salida", "Camina, corre y conserva el recorrido sin mezclar viajes en vehículo.") {
-        SurfaceCard {
+        HeroCard {
+            FeatureLabel(Icons.AutoMirrored.Outlined.DirectionsRun, "ACTIVIDAD")
             Text(if (current == null) "Todo listo para empezar" else when (current.state) {
                 "ACTIVE" -> "Actividad en curso"
                 "PAUSED" -> "Tómate un respiro"
@@ -43,7 +50,8 @@ fun ActivityScreen(viewModel: ActivityViewModel, local: LocalViewModel, requestG
                     style = MaterialTheme.typography.headlineSmall)
                 Text(recording.status)
                 recording.speedKmh?.let { Text("${decimal(it)} km/h") }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (recording.running) Button({ viewModel.command("PAUSE") }) { Text("Pausar") }
                     else Button({ requestGps("RESUME") }) { Text("Continuar") }
                     OutlinedButton({ finish = true }) { Text("Finalizar") }
@@ -53,7 +61,7 @@ fun ActivityScreen(viewModel: ActivityViewModel, local: LocalViewModel, requestG
         }
         if (current != null) {
             MapPanel(points, segments)
-            Text("Verde: a pie · Naranja: vehículo · Gris: sin determinar.", style = MaterialTheme.typography.bodySmall)
+            Text("Coral: a pie · Ámbar: vehículo · Gris: sin determinar.", style = MaterialTheme.typography.bodySmall)
         }
         Notice("Con la notificación activa puedes apagar la pantalla. No se inicia GPS al arrancar el teléfono. Si Android mata el proceso, el recorrido guardado se conserva y tendrás que continuar explícitamente.")
         Text("Historial de actividades", style = MaterialTheme.typography.titleLarge)
@@ -116,7 +124,11 @@ fun SessionCard(session: ActivitySessionEntity, open: () -> Unit) {
 fun duration(millis: Long): String = "%02d:%02d:%02d".format(millis / 3600000, millis / 60000 % 60, millis / 1000 % 60)
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 fun <T> Choices(values: List<T>, selected: T, label: (T) -> String, choose: (T) -> Unit, enabled: Boolean = true) {
-    // Vertical choices remain usable with large text, without hidden horizontal options.
-    Column { values.forEach { FilterChip(selected == it, { choose(it) }, label = { Text(label(it)) }, enabled = enabled) } }
+    // Wrap rather than hide choices in a horizontal scroller, including at large font scales.
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        values.forEach { FilterChip(selected == it, { choose(it) }, label = { Text(label(it)) }, enabled = enabled) }
+    }
 }

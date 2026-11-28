@@ -1,11 +1,16 @@
 # PaceFit AI
 
-Android en español · **0.3.0-beta.1** · rama `integrante-4-diaz`.
+Android en español · **0.3.0-beta.2** · rama `integrante-4-diaz`.
 Fuente: [`recursos/PaceFit_AI_informe_final_Kanban.docx`](recursos/PaceFit_AI_informe_final_Kanban.docx).
 
 Resumen de lo implementado, pruebas aprobadas y pendientes: **[ESTADO_ENTREGA.md](ESTADO_ENTREGA.md)**.
 
 ## Una interfaz, cuatro espacios
+
+La edición visual sigue el kit local `recursos/estetica`: fondo burdeos oscuro, coral,
+tarjetas con degradado, controles redondeados e ilustración nativa decorativa.
+Se mantienen las cuatro secciones reales; las 36 vistas y métricas ficticias del prototipo
+no se presentan como funcionalidades. Detalle: [`docs/ESTETICA.md`](docs/ESTETICA.md).
 
 - **Inicio:** resumen de tus registros reales, actividad reciente y accesos directos.
 - **Actividad:** iniciar, pausar, continuar y finalizar; notificación de grabación, GPS con pantalla
@@ -31,7 +36,9 @@ El **25/11/2026** también se creó y desplegó el proyecto exclusivo **PaceFit 
 **plan Free**, región São Paulo, sin modificar los otros proyectos del usuario.
 Sus cuatro migraciones y cuatro Edge Functions ya están desplegadas; **27 comprobaciones HTTPS
 contra el servidor cloud aprobaron**, con cuentas desechables propias.
-El APK ya está recompilado y probado contra ese servidor desde Android 8 y 15.
+La integración anterior se probó contra ese servidor desde Android 8 y 15.
+La edición visual actual recompiló correctamente: 38 unitarias, Lint sin errores y
+24 instrumentadas aprobadas en cada API 26 y 35 sobre el mismo APK.
 La URL y clave pública están configuradas localmente, nunca la clave de servidor.
 El **27/11/2026** se conectaron la clave y el modelo Gemini privadamente al servidor;
 su presencia se verificó sin mostrar valores.
@@ -124,7 +131,7 @@ El caso cloud rechaza un código incorrecto y acepta uno generado por Auth para 
 prueba. Esto comprueba la verificación OTP, no la entrega de un mensaje por Gmail.
 Resultados, APK y límites en `docs/VERIFICACION.md`.
 La revalidación posterior ejecutó de nuevo las 24 instrumentadas en cada API sobre el APK
-local actual `a4e74835…`, con hashes iguales antes/después y borrado de la cuenta de prueba
+local anterior `a4e74835…`, con hashes iguales antes/después y borrado de la cuenta de prueba
 verificado también en el servidor. No invocó Gradle ni repitió unitarias/Lint: los 32/0/17
 son los últimos informes guardados de esas tareas. Véanse el SHA vigente y las etapas en
 [`ESTADO_ENTREGA.md`](ESTADO_ENTREGA.md).
@@ -134,7 +141,7 @@ Registro sin datos sensibles en `app/build/verification/email-delivery/`; client
 no una prueba de la UI Android en teléfono.
 Guía para el GPS y otras pruebas físicas: [`docs/ACEPTACION_FISICA.md`](docs/ACEPTACION_FISICA.md).
 
-Las herramientas posteriores aprobaron **80 pruebas Python**, **12 pruebas Node del gateway**
+Las herramientas posteriores aprobaron **83 pruebas Python**, **12 pruebas Node del gateway**
 (Google simulado) y tipos Deno en las cuatro Edge Functions. La regresión HTTPS de Ciudad
 comprobó foto preexistente intacta, publicación idempotente y puntos sin duplicar. También aprobaron un ensayo real de
 respaldo cifrado/restauración de aplicación en PostgreSQL aislado, excluyendo una
@@ -144,7 +151,8 @@ No restaura producción/Auth/PITR ni garantiza retención con el PC apagado o si
 [`docs/RESPALDOS.md`](docs/RESPALDOS.md).
 Hay un analizador SQLite de tiempos GPS y un asistente privado de cinco fotos Gemini;
 ni los datos sintéticos ni las pruebas offline acreditan campo/inferencia.
-El usuario no dispone ahora de teléfono; esa aceptación permanece pendiente.
+La conexión de un teléfono personal no autoriza instalar, borrar o instrumentar sus datos;
+esa aceptación física permanece pendiente.
 
 ## Privacidad
 
@@ -167,7 +175,7 @@ HTTPS · `ui/`: Navigation Compose/pantallas/ViewModels · `supabase/`: SQL/RLS/
 y pgTAP · `scripts/`: integración local/cloud, administración e ingreso privado de configuración.
 
 Repositorio independiente: <https://github.com/JOSEALEJANDRODIAZALI88/PROY-DISPOSITIVOS-2>.
-La actualización `0.3.0-beta.1` está publicada en
+La actualización visual `0.3.0-beta.2` se publica en
 [`integrante-4-diaz`](https://github.com/JOSEALEJANDRODIAZALI88/PROY-DISPOSITIVOS-2/tree/integrante-4-diaz),
-con el historial `0.2.0-local.1` conservado. No cambiar el remoto del repositorio padre ni
+con el historial funcional `0.3.0-beta.1` y `0.2.0-local.1` conservado. No cambiar el remoto del repositorio padre ni
 sobrescribir `main` o `primera-version`. La publicación no implica cerrar los pendientes de aceptación.
