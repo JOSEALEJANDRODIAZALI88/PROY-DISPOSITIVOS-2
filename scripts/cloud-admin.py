@@ -249,9 +249,10 @@ def android_smoke(serial):
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "instrumentation.txt").write_text(result.stdout, encoding="utf-8")
         # Instrumentation itself can return exit 0 after failures; require its actual JUnit result.
-        if "OK (24 tests)" not in result.stdout or "FAILURES" in result.stdout:
+        cases = re.search(r"OK \((\d+) tests\)", result.stdout)
+        if not cases or int(cases.group(1)) < 24 or "FAILURES" in result.stdout:
             raise RuntimeError(f"Cloud Android instrumentation failed; inspect {folder / 'instrumentation.txt'}.")
-        print(f"PASS: 24 Android tests on API {sdk}, including real HTTPS OTP/login/photo publish/session restore/account deletion.")
+        print(f"PASS: {cases.group(1)} Android tests on API {sdk}, including real HTTPS OTP/login/photo publish/session restore/account deletion.")
         if request(f"/auth/v1/admin/users/{user_id}") is not None:
             raise RuntimeError("Android client did not actually delete its disposable Auth account.")
         print("Verified the Android-deleted account no longer exists on the server.")

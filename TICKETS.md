@@ -22,6 +22,16 @@ La numeración PF es operativa y no sustituye los IDs RF/B/T del informe.
   38 unitarias y 24 instrumentadas aprobadas en cada API 26/35 sobre el mismo APK.
   Revisión visual de las cuatro secciones, Cuenta y fuente ampliada registrada.
   La estética no cambia los criterios pendientes ni mueve tickets a Done.
+- Revisión UX autorizada: `0.3.0-beta.3`, distribución por tareas, mapa con posición/precisión
+  efímeras y recenterado, historial de actividad separado y perfil simplificado.
+  SQLite permanece accesible en Ajustes → Avanzado. Aprobaron 44 unitarias, 28 instrumentadas
+  en cada API 26/35 sobre el APK `6826c97f…` y Lint con 0 errores/19 advertencias.
+  La distribución final evita tarjetas cortadas y botones fuera de pantalla en 411×731 dp.
+  Capturas reales revisadas: cuatro secciones/Cuenta, posición simulada con precisión,
+  fuente al 200 % y estados de permisos, GPS desactivado y falta de Internet.
+  Los resultados beta2 no se atribuyen a este APK.
+  No se amplía el backlog ni se cierran
+  pruebas físicas, fotografías Gemini o recuperación integral. Véase `docs/UX.md`.
 - Estados: Backlog → To Do → Análisis → Desarrollo → Testing → Despliegue → Done.
 - Límites: To Do 5; Análisis 2; Desarrollo 3; Testing 2; Despliegue 1. WIP activo máximo 8.
 - No mover a Done sin criterios verificados y evidencia. Una prueba escrita no equivale a una prueba ejecutada.

@@ -19,7 +19,7 @@ de salud, personas identificables ni coordenadas exactas en capturas compartidas
 
 ## 1. Correo y sesión
 
-- En Perfil → Cuenta, crear una cuenta propia nueva, con contraseña de al menos 10 caracteres.
+- En Perfil → Mi cuenta, crear una cuenta propia nueva, con contraseña de al menos 10 caracteres.
 - Revisar Recibidos y Spam. Introducir el código de ocho dígitos **solo en la app**.
 - Comprobar que un código equivocado no inicia sesión; no agotar los límites de intentos.
 - Confirmar el código correcto, aceptar por separado el nombre/perfil público y entrar en Ciudad.

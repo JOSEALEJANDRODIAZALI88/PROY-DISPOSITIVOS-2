@@ -25,7 +25,8 @@ En la instalación Android del usuario actual:
 ```
 
 En un dispositivo típico `<dataDir>` es `/data/user/0/com.pacefit.ai`.
-La pantalla **Perfil → Datos SQLite** muestra las rutas reales, sin asumir un usuario concreto.
+La pantalla **Perfil → Ajustes → Avanzado → Ver tablas SQLite y directorios**
+muestra las rutas reales, sin asumir un usuario concreto.
 No se usa la caché ni un directorio público para las fotos persistentes.
 No se necesitan permisos de almacenamiento ni `MANAGE_EXTERNAL_STORAGE`.
 
@@ -55,7 +56,7 @@ no hay migración destructiva.
 
 ## Consultar desde el teléfono
 
-1. Abre **Perfil → Datos SQLite**.
+1. Abre **Perfil → Ajustes → Avanzado → Ver tablas SQLite y directorios**.
 2. Desliza los nombres de tablas y elige una.
 3. Pulsa **Actualizar tabla** después de editar datos en otra pestaña.
 4. Verás columnas, cantidad total y hasta 50 filas. La tabla se desplaza horizontalmente.

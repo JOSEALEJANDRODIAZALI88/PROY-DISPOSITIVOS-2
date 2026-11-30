@@ -1,18 +1,28 @@
 # PaceFit AI — Lo implementado y lo pendiente
 
-**Fecha de corte:** 28/11/2026
+**Fecha de corte:** 29/11/2026
 
-**Versión del APK actual:** `0.3.0-beta.2` (código 4)
+**Revisión actual:** `0.3.0-beta.3` (código 5).
+Pruebas automatizadas y revisión visual en emuladores aprobadas.
 
 **Rama de trabajo:** `integrante-4-diaz`
 
 ## Resumen
 
+La revisión UX beta3 reorganiza mapa, actividad, historial y perfil; incorpora ubicación
+real con precisión y recenterado, selección del lugar tocando el mapa y SQLite en
+Ajustes → Avanzado. **Comprobada en emuladores; todavía no publicada en GitHub.**
+Las pruebas automatizadas ya corresponden a beta3; la evidencia beta2 se conserva aparte.
+Detalles: [docs/UX.md](docs/UX.md).
+
 La aplicación Android, la base SQLite y el servidor Supabase están implementados.
 La edición visual aplica el kit local oscuro burdeos/coral, ilustración nativa decorativa,
 tarjetas, formularios y controles coherentes, sin inventar datos ni añadir módulos del prototipo.
-La nueva compilación aprobó 38 unitarias, Lint con 0 errores/17 advertencias y 24 instrumentadas
-en Android 8/API 26 y Android 15/API 35, con el mismo hash antes y después.
+La compilación UX beta3 aprobó 44 unitarias, Lint con 0 errores/19 advertencias y
+28 instrumentadas en cada Android 8/API 26 y Android 15/API 35, con el mismo APK de
+aplicación y de pruebas (`6826c97f…`), incluido el borrado real de la cuenta de prueba.
+Se revisaron las cuatro secciones/Cuenta, el punto de posición simulado con precisión,
+reflujo al 200 % y avisos de permiso, GPS desactivado y falta de red.
 La evidencia de la edición anterior permanece separada; no verifica automáticamente este APK.
 **La entrega original todavía no está cerrada al 100 %:** faltan probar Gemini con
 cinco fotos y completar la aceptación en teléfonos físicos, incluido el flujo de correo desde el APK.
@@ -36,9 +46,12 @@ la recepción real de correo y el ensayo de respaldo, sin cerrar los pendientes 
 
 ### Interfaz y almacenamiento
 
-- [x] Navegación organizada en **Inicio, Actividad, Ciudad y Perfil**.
-- [x] Estética burdeos/coral del kit local aplicada en Compose, con corazón explícitamente
-  decorativo, contraste comprobado y controles de al menos 48 dp.
+- [x] Navegación por tareas en **Inicio, Actividad, Ciudad y Perfil**, sin una portada decorativa que oculte las acciones.
+- [x] Mapa visible antes de iniciar una grabación, ubicación actual con precisión, recenterado y estados de permisos/señal.
+- [x] Historial de actividades separado de los controles de grabación.
+- [x] Perfil con resumen privado, edición, Mi cuenta, Ajustes y Privacidad; SQLite queda en Ajustes → Avanzado.
+- [x] Estética burdeos/coral nativa conservada, contraste comprobado y controles de al menos 48 dp.
+  La ilustración de corazón sigue siendo un componente decorativo, no una medición ni la tarea principal de Inicio.
 - [x] Cuenta, ajustes, privacidad y visor SQLite como pantallas secundarias.
 - [x] Crear, consultar, editar y eliminar el perfil de salud local.
 - [x] SQLite persistente mediante Room, con nueve tablas y migraciones 1 → 2 → 3.
@@ -79,7 +92,8 @@ físico. Los OTP administrativos de las instrumentadas no son la evidencia de es
 ### Ciudad, plogging e incidencias
 
 - [x] Formularios separados con fotografía, vista previa, clasificación, ubicación y consentimiento.
-- [x] Coordenadas manuales o GPS opcional; registros privados persistentes.
+- [x] Selección del lugar tocando el mapa, uso explícito de la posición actual y coordenadas manuales desplegables.
+- [x] Consulta aproximada del mapa sin rebajar los filtros GPS de una grabación; registros privados persistentes.
 - [x] Clasificación manual disponible aunque Gemini no esté configurado.
 - [x] Publicación explícita al servidor y mapa compartido para usuarios autenticados.
 - [x] Puntos calculados por el servidor, sin confiar en los puntos enviados por el cliente.
@@ -114,10 +128,10 @@ encendido y el usuario conectado; la recuperación integral no está aceptada.
 
 | Comprobación | Resultado registrado |
 |---|---|
-| Unitarias Android de la edición visual | 38 aprobadas, incluidas seis de contraste |
-| Pruebas instrumentadas en Android 8 / API 26 | 24 aprobadas en el APK actual `b2aff72a…` |
-| Pruebas instrumentadas en Android 15 / API 35 | 24 aprobadas en el APK actual `b2aff72a…` |
-| Lint de la edición visual | 0 errores y 17 advertencias |
+| Unitarias Android de la revisión UX | 44 aprobadas, incluidas seis de contraste y seis de posición |
+| Pruebas instrumentadas en Android 8 / API 26 | 28 aprobadas en el APK actual `6826c97f…` |
+| Pruebas instrumentadas en Android 15 / API 35 | 28 aprobadas en el APK actual `6826c97f…` |
+| Lint de la revisión UX | 0 errores y 19 advertencias; no acredita TalkBack completo |
 | Pruebas SQL del backend local | 34 aprobadas |
 | Comprobaciones HTTP del backend local | 27 aprobadas |
 | Comprobaciones HTTPS contra Supabase cloud | 27 aprobadas |
@@ -131,7 +145,7 @@ encendido y el usuario conectado; la recuperación integral no está aceptada.
 | Tarea diaria/logon → purga → captura completa cifrada | Aprobado; ejecución real y resultado Windows 0 |
 | Inventario del proveedor en Free | 0 respaldos disponibles; PITR desactivado, sin activar pagos |
 
-Son **24 casos instrumentados ejecutados en dos versiones: 48 ejecuciones**, no 48 casos distintos.
+Son **28 casos instrumentados ejecutados en dos versiones: 56 ejecuciones**, no 56 casos distintos.
 Las comprobaciones del backend se registraron en sus etapas correspondientes; el detalle y los
 límites de cada ejecución están en [docs/VERIFICACION.md](docs/VERIFICACION.md).
 
@@ -217,18 +231,22 @@ La actualización posterior añade las herramientas y evidencias descritas en es
 Publicar código no cierra por sí solo la inferencia Gemini, la recuperación integral
 ni la aceptación física.
 
-### F. Verificación de la edición visual — aprobada en emuladores dedicados
+### F. Verificación de la revisión UX — aprobada en emuladores dedicados
 
-- [x] Compilar y ejecutar 38 unitarias y Lint para esta edición.
+- [x] Compilar y ejecutar 44 unitarias y Lint para esta edición.
 - [x] Verificar firma y configuración HTTPS pública.
-- [x] Ejecutar las 24 instrumentadas en API 35 con el APK actual y comprobar hashes.
-- [x] Ejecutar las 24 instrumentadas en API 26 con este mismo APK.
+- [x] Ejecutar las 28 instrumentadas en API 35 con el APK actual y comprobar hashes.
+- [x] Ejecutar las 28 instrumentadas en API 26 con este mismo APK.
 - [x] Verificar en el servidor el borrado de las cuentas temporales de ambas APIs.
-- [x] Revisar las cuatro secciones, Cuenta y reflujo de Inicio/Perfil con fuente al 200 %.
+- [x] Revisar las cuatro secciones y Cuenta con capturas reales del APK beta3.
+- [x] Comprobar punto azul/precisión simulados y avisos de permisos, GPS desactivado y falta de Internet.
+- [x] Revisar reflujo y mapa dentro de su espacio con fuente al 200 %.
 
-Los informes API 26/35 actuales corresponden al hash `b2aff72a…`; los anteriores se archivan
+Los informes API 26/35 actuales corresponden al hash `6826c97f…`; los anteriores se archivan
 sin sobrescribir evidencia histórica. Usar únicamente emuladores desechables seleccionados
 por serie. El teléfono personal conectado no se instala, desinstala ni instrumenta.
+El resumen verificable está en `app/build/verification/ux/result.json`.
+No se considera aprobada la usabilidad con personas ni TalkBack completo.
 
 ## 4. Estado de los tickets incluidos
 
@@ -249,9 +267,10 @@ zonas competitivas, PDF ni módulos opcionales. No forman parte de esta entrega 
 
 - **APK:** `app/build/outputs/apk/debug/app-debug.apk`.
 - **Tipo:** compilación debug para desarrollo, no publicación Play Store.
-- **Tamaño actual:** 19.011.436 bytes.
-- **SHA-256 actual:** `b2aff72ab5f65cd733ec6aa65a86065b1c12f8331d021784f7acbb0a85174b2d`.
+- **Tamaño actual:** 19.137.595 bytes.
+- **SHA-256 actual:** `6826c97f146fd75d65cce2b2c7e3022186fb0a0183b6192c0d76b0173791bc07`.
 - [Edición visual y referencias](docs/ESTETICA.md).
+- [Organización UX y funcionamiento del mapa](docs/UX.md).
 - [Evidencias y limitaciones](docs/VERIFICACION.md).
 - [Configuración del servidor y asistentes privados](docs/SERVIDOR.md).
 - [Tablas SQLite y directorios](docs/SQLITE.md).

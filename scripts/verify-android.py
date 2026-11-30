@@ -83,8 +83,9 @@ def main(serial):
     if sha256(apk) != apk_hash or sha256(test_apk) != test_hash:
         raise RuntimeError("An APK changed during testing; do not attribute these results to it.")
     result = (folder / "instrumentation.txt").read_text(encoding="utf-8")
-    if not re.search(r"OK \(24 tests\)", result) or "FAILURES" in result:
-        raise RuntimeError("Expected 24 successful instrumented cases, including the cloud case.")
+    cases = re.search(r"OK \((\d+) tests\)", result)
+    if not cases or int(cases.group(1)) < 24 or "FAILURES" in result:
+        raise RuntimeError("Expected at least 24 successful instrumented cases, including the cloud case.")
     unit = dict.fromkeys(("tests", "failures", "errors", "skipped"), 0)
     reports = list((ROOT / "app/build/test-results/testDebugUnitTest").glob("TEST-*.xml"))
     for report in reports:
@@ -100,7 +101,7 @@ def main(serial):
     version_code, version_name = apk_version(apk)
     evidence = {
         "api": int(sdk), "serial": serial, "project": "ymfypllkcrqwfwihqzpf",
-        "version": version_name, "version_code": version_code, "tests": 24, "failures": 0,
+        "version": version_name, "version_code": version_code, "tests": int(cases.group(1)), "failures": 0,
         "cloud_account_deleted_verified": True,
         "otp_wrong_rejected_and_valid_accepted": True, "email_delivery_tested": False,
         "apk_bytes": apk.stat().st_size, "apk_sha256": apk_hash,
@@ -113,7 +114,7 @@ def main(serial):
     temporary = folder / "artifact.json.tmp"
     temporary.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     temporary.replace(metadata)
-    print(f"Evidence saved: API {sdk}, 24 cases, APK SHA-256 {apk_hash}.")
+    print(f"Evidence saved: API {sdk}, {cases.group(1)} cases, APK SHA-256 {apk_hash}.")
 
 
 if __name__ == "__main__":

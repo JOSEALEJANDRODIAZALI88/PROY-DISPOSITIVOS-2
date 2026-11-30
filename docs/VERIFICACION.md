@@ -1,5 +1,78 @@
 # PaceFit AI — Registro de verificación
 
+## Revisión UX `0.3.0-beta.3` — 28–29/11/2026
+
+- Cambios nativos de distribución, no de esquema: Inicio por tareas; Actividad y Ciudad
+  priorizan mapas; historial independiente; perfil resumido; SQLite en Ajustes → Avanzado.
+  Se mantienen borradores, validación, consentimiento, grabación FGS y eliminación recuperable.
+- Posición de mapa efímera mientras la pantalla está visible: GPS/red, precisión, recenterado,
+  pérdida de señal, falta de permisos/GPS y ausencia de Internet. La precisión aproximada
+  sirve para consultar el mapa, no relaja el filtro del servicio de grabación.
+  No se guarda una ruta ni se publica al consultar el mapa.
+- Las cargas ordinarias son inline; cuenta eliminada/recuperación/cierre global siguen
+  protegidos por exclusión crítica. Renovar tokens del mismo usuario no vacía publicaciones.
+- Compilación final aprobada: `assembleDebug`, `testDebugUnitTest`, `lintDebug` y
+  `assembleDebugAndroidTest`, con dos workers. **44 unitarias**, sin fallos ni omisiones:
+  13 dominio local, 9 validación del perfil, 10 ViewModel, 6 contraste y 6 política de posición.
+  **Lint: 0 errores y 19 advertencias**. Dos avisos son de accesibilidad de la integración
+  nativa `MapView`/`setOnTouchListener`; no se han suprimido ni se acredita TalkBack completo.
+- **28 instrumentadas aprobadas en cada API 26 y 35**, con posición simulada sin grabación,
+  separación de historial/mapa/perfil/SQLite y flujo de coordenadas manuales conservado.
+  Incluyen OTP incorrecto/correcto, nombre público, publicación, reapertura de sesión y
+  borrado de cuenta temporal, confirmado en el servidor.
+  Mismos hashes de aplicación y paquete de pruebas antes/después en ambas APIs.
+  Son 28 casos y 56 ejecuciones, no 56 casos diferentes. Emuladores desechables
+  `PaceFit_UX_API26_20261128` (serie `emulator-5556`) y `PaceFit_UX_API35_20261128`
+  (serie `emulator-5554`).
+- Dos intentos API 35 anteriores se conservaron como fallos, no como aceptación:
+  `ux-api35-public-name-failure.txt` (consulta de nombre corregida para `user_id`) y
+  `ux-api35-profile-wait-failure.txt` (espera explícita del destino de navegación).
+  Se retuvieron las aserciones de perfil, archivos, coordenadas y borrado.
+  Los informes están bajo `app/build/verification/`.
+- **83 pruebas Python aprobadas**; los dobles HTTP/ADB no son aceptación física.
+- APK final: código 5, **19.137.595 bytes**, SHA-256
+  `6826c97f146fd75d65cce2b2c7e3022186fb0a0183b6192c0d76b0173791bc07`;
+  paquete de pruebas `585af23ae14b6b119448baba6fab17dc75db86974c37c86ae0bc3171cbd67e63`.
+  Firma V2 verificada, un firmante. Los resultados beta2 no se atribuyen a este APK.
+  No se usa ningún teléfono personal.
+- La primera redistribución (`b09f26be…`) falló 9 de 28 casos en API 26 por rótulos y
+  controles que quedaban bajo el pliegue; se conserva como intento fallido, no como evidencia.
+  Se corrigió el rótulo estable «Mi ubicación», la navegación con desplazamiento en los
+  controles y los textos de destino; los 9 casos de interfaz volvieron a pasar antes de
+  repetir la suite completa en ambas APIs con el APK final.
+- Un primer intento API 26 con este APK final falló 1 de 28 porque el emulador desechable
+  había quedado sin red (modo avión activo). Se restauró la red del AVD propio y la
+  repetición pasó 28/28 con OTP real y borrado verificado en servidor. El intento sin red
+  no se acredita como aprobación ni se atribuye al código.
+- Revisión de capturas auténticas en API 26 sobre este APK final, temporales aprobados
+  `opencode/pacefit-ux-api26/review-20261130-095518/` (Inicio, Actividad, Ciudad, Perfil,
+  Cuenta, las cuatro secciones al 200 %, punto azul con posición **simulada** y precisión
+  ±20 m, permiso denegado) y `opencode/pacefit-ux-api26/location-disabled-confirmed.png`
+  y `offline-confirmed.png` (GPS desactivado y aviso de falta de Internet, comprobados
+  después de que el primer intento de captura no acreditara esos estados). Los volcados
+  de accesibilidad muestran «Mis actividades · 0» con 53 px de altura y el texto de
+  «Reportar un problema» terminando antes de la barra inferior: el ajuste final a 240 dp
+  corrigió los controles cortados. El contenido ampliado se desplaza; no hay ciudad
+  predeterminada etiquetada como posición ni datos clínicos ficticios.
+  No se guardaron registros personales ni se inició una actividad en esta revisión manual.
+- Las primeras capturas por coordenadas fijas y las de GPS desactivado sin desactivar
+  efectivamente ambos proveedores no se consideraron prueba de esos estados.
+  Se verificaron los destinos con etiquetas accesibles y la posición con su semántica
+  antes de aceptar las capturas. En API 26 `svc wifi` terminó con código 137; el aviso
+  offline se comprobó después mediante el modo avión del emulador, sin atribuir ese
+  fallo de la herramienta a un cierre de la app ni afirmar descarga de mapas sin red.
+- Informes actuales:
+  `app/build/verification/cloud-api{26,35}/{artifact.json,instrumentation.txt}`,
+  `app/build/test-results/testDebugUnitTest/` y `app/build/reports/lint-results-debug.html`.
+  Resumen: `app/build/verification/ux/result.json`, con hashes de los fotogramas revisados.
+  Los pares de aplicación/informe anteriores permanecen en los subdirectorios históricos
+  `cloud-{hash}-api{api}`; un intento fallido no conserva un puntero de éxito antiguo.
+- No se realizan inferencias Gemini ni envíos de correo en esta revisión.
+- La revisión está implementada y verificada localmente, **sin nueva publicación Git**.
+  No cierra aceptación física, TalkBack completo, cinco fotos Gemini ni recuperación integral.
+
+Detalles: [UX.md](UX.md).
+
 ## Edición visual nativa `0.3.0-beta.2` — 27–28/11/2026
 
 - Basada en `recursos/estetica/PaceFit_Studio.html` y su guía: tema burdeos/coral,

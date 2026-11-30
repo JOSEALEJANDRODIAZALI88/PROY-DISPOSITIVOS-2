@@ -1,9 +1,12 @@
 package com.pacefit.ai.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
+import androidx.compose.material.icons.filled.ExpandMore
 import com.pacefit.ai.ui.components.PaceButton as Button
 import com.pacefit.ai.ui.components.PaceOutlinedButton as OutlinedButton
 import com.pacefit.ai.ui.components.PaceFilterChip as FilterChip
@@ -12,68 +15,98 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pacefit.ai.data.ActivitySessionEntity
 import com.pacefit.ai.domain.ActivityHint
 import com.pacefit.ai.domain.TransportClass
+import com.pacefit.ai.ui.theme.PaceColors
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
-fun ActivityScreen(viewModel: ActivityViewModel, local: LocalViewModel, requestGps: (String) -> Unit, detail: (String) -> Unit) {
+fun ActivityScreen(viewModel: ActivityViewModel, local: LocalViewModel, location: MapLocationViewModel,
+    requestGps: (String) -> Unit, detail: (String) -> Unit, history: () -> Unit) {
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
     val recording by viewModel.recording.collectAsStateWithLifecycle()
     val hint by viewModel.hint.collectAsStateWithLifecycle()
     val storage by local.state.collectAsStateWithLifecycle()
     val points by viewModel.points.collectAsStateWithLifecycle()
     val segments by viewModel.segments.collectAsStateWithLifecycle()
+    val position by location.state.collectAsStateWithLifecycle()
+    ObserveMapLocation(location)
     val current = sessions.firstOrNull { it.endedAt == null }
-    var shown by rememberSaveable { mutableIntStateOf(20) }
     var finish by rememberSaveable { mutableStateOf(false) }
+    var modes by remember { mutableStateOf(false) }
     LaunchedEffect(current?.id) { viewModel.selectedId.value = current?.id }
-    Page("Tu próxima salida", "Camina, corre y conserva el recorrido sin mezclar viajes en vehículo.") {
-        HeroCard {
-            FeatureLabel(Icons.AutoMirrored.Outlined.DirectionsRun, "ACTIVIDAD")
-            Text(if (current == null) "Todo listo para empezar" else when (current.state) {
-                "ACTIVE" -> "Actividad en curso"
-                "PAUSED" -> "Tómate un respiro"
-                else -> "Actividad interrumpida · puedes continuar"
-            }, style = MaterialTheme.typography.titleLarge)
-            Text("Actividad indicada por ti:")
-            Choices(ActivityHint.entries, hint, { it.label }, viewModel::choose)
-            Text("Ventana de transporte: ${storage.windowSeconds} segundos. La detección combina GPS, pasos y tu indicación.",
-                style = MaterialTheme.typography.bodySmall)
-            if (current == null) {
-                Button({ requestGps("START") }, enabled = storage.loaded && !storage.busy && !storage.storageError,
-                    modifier = Modifier.fillMaxWidth()) { Text("Iniciar actividad") }
-            } else {
-                Text("${duration(current.durationMillis)} · ${decimal(segments.filter { it.includedInMetrics }.sumOf { it.distanceMeters })} m a pie",
-                    style = MaterialTheme.typography.headlineSmall)
-                Text(recording.status)
-                recording.speedKmh?.let { Text("${decimal(it)} km/h") }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (recording.running) Button({ viewModel.command("PAUSE") }) { Text("Pausar") }
-                    else Button({ requestGps("RESUME") }) { Text("Continuar") }
-                    OutlinedButton({ finish = true }) { Text("Finalizar") }
+    val large = LocalDensity.current.fontScale > 1.4f
+    val mapHeight = if (large) 360.dp else 240.dp
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (current == null) {
+            Text("¿Cómo te mueves?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Box {
+                OutlinedButton({ modes = true }) {
+                    Text("Actividad: ${hint.label}"); Spacer(Modifier.width(8.dp))
+                    Icon(Icons.Default.ExpandMore, "Cambiar actividad", Modifier.size(20.dp))
                 }
-                OutlinedButton({ detail(current.id) }) { Text("Ver recorrido y tramos") }
+                DropdownMenu(modes, { modes = false }) {
+                    ActivityHint.entries.forEach { option ->
+                        DropdownMenuItem(text = { Text(option.label) },
+                            onClick = { viewModel.choose(option); modes = false })
+                    }
+                }
+            }
+            MapPanel(location = position, onLocate = { requestGps("MAP") }, mapHeight = mapHeight)
+            Button({ requestGps("START") }, enabled = storage.loaded && !storage.busy && !storage.storageError,
+                modifier = Modifier.fillMaxWidth()) { Text("Iniciar actividad") }
+            Text("Ver el mapa no graba una actividad.", style = MaterialTheme.typography.bodySmall,
+                color = PaceColors.Muted)
+            TextButton(history, Modifier.fillMaxWidth()) {
+                Text("Mis actividades · ${sessions.size}")
+            }
+        } else {
+            SurfaceCard {
+                Text(when (current.state) {
+                    "ACTIVE" -> "Actividad en curso"
+                    "PAUSED" -> "Actividad en pausa"
+                    else -> "Actividad interrumpida"
+                }, style = MaterialTheme.typography.titleMedium, color = PaceColors.Apricot)
+                Text(duration(current.durationMillis), style = MaterialTheme.typography.headlineMedium)
+                Text("${decimal(segments.filter { it.includedInMetrics }.sumOf { it.distanceMeters })} m a pie · ${hint.label}")
+                Text(recording.status, style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted)
+            }
+            MapPanel(points = points, segments = segments, location = position,
+                onLocate = { requestGps("MAP") }, mapHeight = mapHeight)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (recording.running) Button({ viewModel.command("PAUSE") }) { Text("Pausar") }
+                else Button({ requestGps("RESUME") }) { Text("Continuar") }
+                OutlinedButton({ finish = true }) { Text("Finalizar") }
+            }
+            Text(if (recording.running) "Grabando también con la pantalla apagada." else "La grabación está detenida.",
+                style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton({ detail(current.id) }) { Text("Ver detalles") }
+                TextButton(history) { Text("Mis actividades · ${sessions.size}") }
             }
         }
-        if (current != null) {
-            MapPanel(points, segments)
-            Text("Coral: a pie · Ámbar: vehículo · Gris: sin determinar.", style = MaterialTheme.typography.bodySmall)
-        }
-        Notice("Con la notificación activa puedes apagar la pantalla. No se inicia GPS al arrancar el teléfono. Si Android mata el proceso, el recorrido guardado se conserva y tendrás que continuar explícitamente.")
-        Text("Historial de actividades", style = MaterialTheme.typography.titleLarge)
-        val history = sessions.filter { it.endedAt != null }
-        if (history.isEmpty()) Notice("Todavía no hay actividades finalizadas.")
-        history.take(shown).forEach { session -> SessionCard(session) { detail(session.id) } }
-        if (history.size > shown) OutlinedButton({ shown += 20 }) { Text("Mostrar más actividades") }
     }
     if (finish) AlertDialog(onDismissRequest = { finish = false }, title = { Text("¿Finalizar actividad?") },
-        text = { Text("Se conservarán la ruta y todos los tramos detectados. La última ventana incompleta queda sin determinar y no aporta metros deportivos.") },
+        text = { Text("Tu recorrido se guardará en Mis actividades. Después podrás consultar la ruta y sus tramos.") },
         confirmButton = { TextButton({ finish = false; viewModel.command("FINISH") }) { Text("Finalizar y guardar") } },
         dismissButton = { TextButton({ finish = false }) { Text("Seguir") } })
+}
+
+@Composable
+fun ActivityHistory(viewModel: ActivityViewModel, detail: (String) -> Unit) {
+    val sessions by viewModel.sessions.collectAsStateWithLifecycle()
+    var shown by rememberSaveable { mutableIntStateOf(20) }
+    Page("Mis actividades", "Consulta tus recorridos guardados.") {
+        if (sessions.isEmpty()) Notice("Aún no has registrado actividades. Empieza una desde Actividad.")
+        sessions.take(shown).forEach { session -> SessionCard(session) { detail(session.id) } }
+        if (sessions.size > shown) OutlinedButton({ shown += 20 }) { Text("Mostrar más actividades") }
+    }
 }
 
 @Composable
@@ -84,7 +117,7 @@ fun ActivityDetail(id: String, viewModel: ActivityViewModel) {
     LaunchedEffect(id) { viewModel.select(id) }
     val session = sessions.firstOrNull { it.id == id }
     var shown by rememberSaveable(id) { mutableIntStateOf(30) }
-    Page("Cada tramo cuenta", session?.let { formatDate(it.startedAt) } ?: "Cargando actividad…") {
+    Page("Resumen de actividad", session?.let { formatDate(it.startedAt) } ?: "Cargando actividad…") {
         if (session == null) Notice("No se encontró la actividad o todavía se está cargando.")
         else {
             SurfaceCard {
@@ -93,7 +126,7 @@ fun ActivityDetail(id: String, viewModel: ActivityViewModel) {
                 Text("${decimal(segments.filter { !it.includedInMetrics }.sumOf { it.distanceMeters })} m excluidos de métricas deportivas")
                 Text("${points.size} ubicaciones precisas · ${segments.size} tramos")
             }
-            MapPanel(points.filter { it.sessionId == id }, segments)
+            MapPanel(points = points.filter { it.sessionId == id }, segments = segments)
             Notice("Vehículo y no determinado se conservan, pero no suman metros deportivos. No se calculan calorías ni zonas sin los módulos correspondientes; esta heurística necesita validación de campo.")
             Text("Tramos detectados", style = MaterialTheme.typography.titleLarge)
             if (segments.isEmpty()) Text("No se completó ninguna ventana. Las ubicaciones válidas sí quedan en la ruta.")

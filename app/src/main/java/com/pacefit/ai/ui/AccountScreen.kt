@@ -19,7 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AccountScreen(cloud: CloudViewModel, unfinishedActivity: Boolean, onErased: () -> Unit) {
+fun AccountScreen(cloud: CloudViewModel, unfinishedActivity: Boolean, blocked: Boolean = false, onErased: () -> Unit) {
     val state by cloud.state.collectAsStateWithLifecycle()
     val session by cloud.session.collectAsStateWithLifecycle()
     var create by rememberSaveable { mutableStateOf(false) }
@@ -33,15 +33,19 @@ fun AccountScreen(cloud: CloudViewModel, unfinishedActivity: Boolean, onErased: 
     var verify by rememberSaveable { mutableStateOf(false) }
     // Confirmation codes are credentials too; never put them in saved instance state.
     var emailCode by remember { mutableStateOf("") }
+    var showDelete by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(session?.userId) {
-        password = ""; consent = false; emailCode = ""
+        password = ""; consent = false; emailCode = ""; name = ""
         if (session != null) verify = false
+    }
+    LaunchedEffect(state.publicName) {
+        if (name.isBlank() && session != null) name = state.publicName.orEmpty()
     }
     LaunchedEffect(state.verificationEmail) {
         state.verificationEmail?.let { email = it; verify = true; password = "" }
     }
-    Page(if (session == null) "Conecta con tu comunidad" else "Tu cuenta pública",
-        "La cuenta no sincroniza tu salud ni tus rutas. Solo compartes lo que autorizas.") {
+    Page(if (session == null) "Accede a tu cuenta" else "Mi cuenta",
+        "Para compartir recogidas y avisos. Tu salud y tus recorridos siguen siendo privados.") {
         if (!cloud.configured) {
             Notice("Servidor sin conectar", true)
             Text("La app no contiene claves privadas ni inventa una sesión. Para activar cuentas, publicaciones e IA:")
@@ -52,22 +56,22 @@ fun AccountScreen(cloud: CloudViewModel, unfinishedActivity: Boolean, onErased: 
         if (state.busy || !state.loaded) LinearProgressIndicator(Modifier.fillMaxWidth())
         state.error?.let {
             Notice(it, true)
-            TextButton({ cloud.retryRecovery(onErased) }, enabled = !state.busy) { Text("Reintentar recuperación") }
+            if (state.recoveryNeeded) TextButton({ cloud.retryRecovery(onErased) }, enabled = !state.busy && !blocked) { Text("Reintentar recuperación") }
         }
-        val enabled = cloud.configured && state.loaded && !state.busy
+        val enabled = cloud.configured && state.loaded && !state.busy && !blocked
         if (session == null) {
             SurfaceCard {
                 FeatureLabel(if (verify) Icons.Outlined.Email else Icons.Outlined.AccountCircle,
                     if (verify) "CONFIRMA TU CORREO" else "TU ESPACIO EN LA COMUNIDAD")
                 if (!verify) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(!create, { create = false }, label = { Text("Iniciar sesión") })
-                    FilterChip(create, { create = true }, label = { Text("Crear cuenta") })
+                    FilterChip(!create, { create = false }, label = { Text("Iniciar sesión") }, enabled = enabled)
+                    FilterChip(create, { create = true }, label = { Text("Crear cuenta") }, enabled = enabled)
                 }
                 OutlinedTextField(email, { email = it.take(254) }, Modifier.fillMaxWidth(), label = { Text("Correo electrónico") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     singleLine = true, enabled = enabled)
                 if (verify) {
-                    Notice("Introduce aquí el código completo que recibiste por correo. No lo envíes al chat.")
+                    Notice("Revisa Recibidos o Spam e introduce el código de tu correo.")
                     OutlinedTextField(emailCode, { emailCode = it.filter { char -> char in '0'..'9' }.take(8) },
                         Modifier.fillMaxWidth(), label = { Text("Código de confirmación") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -100,7 +104,7 @@ fun AccountScreen(cloud: CloudViewModel, unfinishedActivity: Boolean, onErased: 
             SurfaceCard {
                 FeatureLabel(Icons.Outlined.AccountCircle, "SESIÓN PROTEGIDA")
                 Text(session!!.email, style = MaterialTheme.typography.titleLarge)
-                Text("Sesión persistente cifrada con Android Keystore.")
+                Text("Tu sesión se guarda de forma segura en este teléfono.")
             }
             Text("Perfil de la comunidad", style = MaterialTheme.typography.titleLarge)
             Text("Confirma aquí tu nombre público antes de publicar; no se comparte tu perfil de salud.")
@@ -109,10 +113,12 @@ fun AccountScreen(cloud: CloudViewModel, unfinishedActivity: Boolean, onErased: 
             OutlinedButton({ cloud.acceptProfile(name, consent) }, enabled = enabled && consent && name.trim().length >= 2) { Text("Guardar perfil público") }
             OutlinedButton({ cloud.logout() }, enabled = enabled) { Text("Cerrar sesión en todos los dispositivos") }
             HorizontalDivider()
-            Text("Eliminar cuenta y datos", style = MaterialTheme.typography.titleLarge)
-            Notice("Se eliminarán cuenta, publicaciones, fotos remotas y todos los datos locales de esta instalación. Las copias originales del selector no se borran. Las copias de seguridad del servidor deben expirar en un máximo de 30 días.")
-            if (unfinishedActivity) Text("Finaliza la actividad antes de eliminar la cuenta.")
-            OutlinedButton({ delete = true }, enabled = enabled && !unfinishedActivity) { Text("Eliminar mi cuenta") }
+            TextButton({ showDelete = !showDelete }, enabled = enabled) { Text(if (showDelete) "Ocultar eliminación de cuenta" else "Quiero eliminar mi cuenta") }
+            if (showDelete) {
+                Notice("Se eliminarán cuenta, publicaciones, fotos remotas y los datos locales de esta instalación. Las fotos originales no se borran. La retención de respaldos del proveedor tiene una aceptación separada.")
+                if (unfinishedActivity) Text("Finaliza la actividad antes de eliminar la cuenta.")
+                OutlinedButton({ delete = true }, enabled = enabled && !unfinishedActivity) { Text("Eliminar mi cuenta") }
+            }
         }
     }
     if (delete) AlertDialog(onDismissRequest = { if (!state.busy) delete = false },

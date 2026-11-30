@@ -24,9 +24,53 @@ import com.pacefit.ai.BuildConfig
 import com.pacefit.ai.data.LocalRepository
 
 @Composable
-fun SettingsScreen(local: LocalViewModel, data: () -> Unit, account: () -> Unit, unfinished: Boolean) {
+fun SettingsScreen(privacy: () -> Unit, advanced: () -> Unit) {
+    Page("Ajustes") {
+        MenuCard(Icons.Outlined.Lock, "Privacidad y datos", "Permisos, datos privados y eliminación", privacy)
+        MenuCard(Icons.Outlined.Settings, "Avanzado", "Detección de transporte y visor SQLite", advanced)
+        Text("PaceFit ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall)
+        Text("Herramienta de orientación; no es un dispositivo médico.", style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+fun PrivacyScreen(health: () -> Unit, erase: () -> Unit, account: () -> Unit) {
+    Page("Tú controlas tus datos") {
+        SurfaceCard {
+            Text("Solo en tu teléfono", style = MaterialTheme.typography.titleLarge)
+            Text("Tu salud, tus recorridos y las fotos que no publiques no se comparten.")
+            Text("El GPS solo se usa para las funciones que eliges. Mirar tu ubicación no inicia una grabación.")
+        }
+        SurfaceCard {
+            Text("Compartir es opcional", style = MaterialTheme.typography.titleLarge)
+            Text("Las fotos y ubicaciones solo se publican cuando lo confirmas. La IA recibe la foto que autorizas, no tu salud ni tu recorrido.")
+            Text("El mapa consulta OpenStreetMap: el proveedor conoce tu IP y el área visible.")
+        }
+        MenuCard(Icons.Outlined.Lock, "Mis datos de salud", "Ver, editar o eliminar solo tu perfil", health)
+        MenuCard(Icons.Outlined.Storage, "Borrar datos del teléfono", "No elimina tu cuenta ni publicaciones", erase)
+        MenuCard(Icons.Outlined.Settings, "Gestionar mi cuenta", "Sesión y eliminación de cuenta", account)
+    }
+}
+
+@Composable
+fun LocalEraseScreen(state: LocalUiState, local: LocalViewModel, blocked: Boolean, onErased: () -> Unit) {
+    var confirm by rememberSaveable { mutableStateOf(false) }
+    Page("Borrar datos del teléfono") {
+        Notice("Esta acción elimina salud, recorridos, recogidas, avisos, fotos privadas y ajustes de esta instalación.", true)
+        Text("Tu cuenta y las publicaciones compartidas se conservan. Tampoco se borran las fotos originales que seleccionaste.")
+        if (blocked) Text("Finaliza la actividad y espera a que termine la operación actual.")
+        OutlinedButton({ confirm = true }, enabled = state.loaded && !state.busy && !state.storageError && !blocked) {
+            Text("Borrar datos de este teléfono")
+        }
+    }
+    if (confirm) ConfirmDialog("¿Borrar los datos de este teléfono?", "Esta acción no se puede deshacer. La cuenta remota se conserva.",
+        { confirm = false }, { confirm = false; local.eraseAll(onErased) })
+}
+
+@Composable
+fun AdvancedSettings(local: LocalViewModel, data: () -> Unit, unfinished: Boolean) {
     val state by local.state.collectAsStateWithLifecycle()
-    Page("A tu manera", "Controla cómo registras y qué compartes.") {
+    Page("Opciones avanzadas", "No necesitas cambiar estas opciones para empezar.") {
         SurfaceCard {
             FeatureLabel(Icons.Outlined.Settings, "AJUSTES DE ACTIVIDAD")
             Text("Detección de transporte", style = MaterialTheme.typography.titleLarge)
@@ -45,7 +89,6 @@ fun SettingsScreen(local: LocalViewModel, data: () -> Unit, account: () -> Unit,
             Text("Abrir mapas consulta teselas de OpenStreetMap: el proveedor recibe tu IP y el área visible, no el perfil de salud ni una carga de tu recorrido.")
         }
         OutlinedButton(data, Modifier.fillMaxWidth()) { Text("Ver tablas SQLite y directorios") }
-        OutlinedButton(account, Modifier.fillMaxWidth()) { Text("Cuenta y eliminación remota") }
         Notice("La clasificación de transporte es una heurística no clínica. La IA solo sugiere etiquetas; tú las confirmas. Sin servicios configurados no hay funciones remotas.")
         Text("${BuildConfig.VERSION_NAME} · Android 8 o posterior", style = MaterialTheme.typography.bodySmall)
     }

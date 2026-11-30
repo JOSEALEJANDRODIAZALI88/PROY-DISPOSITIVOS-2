@@ -4,20 +4,29 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.ReportProblem
 import androidx.compose.material.icons.outlined.LocationCity
 import com.pacefit.ai.ui.components.PaceButton as Button
 import com.pacefit.ai.ui.components.PaceOutlinedButton as OutlinedButton
 import com.pacefit.ai.ui.components.PaceFilterChip as FilterChip
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.CachePolicy
@@ -25,55 +34,91 @@ import coil.request.ImageRequest
 import com.pacefit.ai.data.PhotoDirectory
 import com.pacefit.ai.data.SharedCityEntry
 import com.pacefit.ai.domain.*
+import com.pacefit.ai.ui.theme.PaceColors
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CityHub(local: LocalViewModel, cloud: CloudViewModel, create: (Boolean) -> Unit,
-    history: () -> Unit, account: () -> Unit, detail: (String) -> Unit) {
+    history: () -> Unit, account: () -> Unit, detail: (String) -> Unit,
+    location: MapLocationViewModel, locate: () -> Unit) {
     val state by local.state.collectAsStateWithLifecycle()
     val remote by cloud.state.collectAsStateWithLifecycle()
     val session by cloud.session.collectAsStateWithLifecycle()
     var map by rememberSaveable { mutableStateOf(true) }
-    Page("Una ciudad que cuidamos", "Recoge residuos o avisa de un problema. Tú decides qué publicar.") {
-        HeroCard {
-            FeatureLabel(Icons.Outlined.LocationCity, "TU CIUDAD, TU HUELLA")
-            Text("Pequeñas acciones.\nUn cambio que se ve.", style = MaterialTheme.typography.headlineSmall)
-            Text("Guarda tus recogidas y avisos. Publicarlos siempre es una decisión tuya.")
-            Button({ create(true) }, Modifier.fillMaxWidth(), enabled = state.loaded && !state.storageError) { Text("Plogging") }
-            OutlinedButton({ create(false) }, Modifier.fillMaxWidth(), enabled = state.loaded && !state.storageError) { Text("Reportar") }
-        }
-        OutlinedButton(history, Modifier.fillMaxWidth()) { Text("Mis registros · ${state.plogging.size + state.reports.size}") }
-        Text("Mapa de la comunidad", style = MaterialTheme.typography.titleLarge)
-        if (session == null) {
-            Notice("Solo las cuentas autenticadas pueden consultar las publicaciones. Tus registros locales no se publican automáticamente.")
-            Button(account) { Text("Iniciar sesión") }
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(map, { map = true }, label = { Text("Mapa") })
-                FilterChip(!map, { map = false }, label = { Text("Lista") })
-                TextButton({ cloud.feed() }, enabled = !remote.busy) { Text("Actualizar") }
-            }
-            LaunchedEffect(session?.userId) { cloud.feed() }
-            if (remote.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            remote.error?.let { Notice(it, true) }
-            if (remote.entries.isEmpty() && !remote.busy && remote.error == null) Notice("No hay publicaciones disponibles. Publica tu primer registro para compartirlo aquí.")
-            if (map) MapPanel(pins = remote.entries.map { MapPin(it.id, it.latitude, it.longitude, entryTitle(it)) }, onPin = detail)
-            else remote.entries.forEach { entry ->
-                OutlinedCard(onClick = { detail(entry.id) }, Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(entryTitle(entry), style = MaterialTheme.typography.titleMedium)
-                        Text(if (entry.kind == "PLOGGING") "${entry.points} puntos · calculados en servidor" else if (entry.resolved) "Resuelto" else "Pendiente")
-                        Text("${entry.latitude}, ${entry.longitude}", style = MaterialTheme.typography.bodySmall)
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    val position by location.state.collectAsStateWithLifecycle()
+    if (map) ObserveMapLocation(location)
+    LaunchedEffect(session?.userId) { if (session != null) cloud.feed() }
+    val large = LocalDensity.current.fontScale > 1.4f
+    val owned = state.plogging.size + state.reports.size
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (map) {
+            Text("Dónde estás y qué pasa cerca", style = MaterialTheme.typography.bodyMedium, color = PaceColors.Muted)
+            MapPanel(pins = remote.entries.map { MapPin(it.id, it.latitude, it.longitude, entryTitle(it)) },
+                onPin = { selected = it }, location = position, onLocate = locate,
+                mapHeight = if (large) 360.dp else 240.dp)
+            remote.entries.firstOrNull { it.id == selected }?.let { entry ->
+                SurfaceCard {
+                    Text(entryTitle(entry), style = MaterialTheme.typography.titleMedium)
+                    Text(if (entry.kind == "PLOGGING") "${entry.points} puntos" else if (entry.resolved) "Resuelto" else "Pendiente",
+                        style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton({ detail(entry.id) }) { Text("Ver detalle") }
+                        TextButton({ selected = null }) { Text("Cerrar") }
                     }
                 }
             }
-            if (remote.more && remote.entries.isNotEmpty()) OutlinedButton({ cloud.feed(true) }, enabled = !remote.busy) { Text("Cargar más publicaciones") }
+            if (!remote.loadingFeed && remote.feedError != null) Notice(remote.feedError!!, true)
         }
-        Text("No publiques personas, matrículas, domicilios identificables ni imágenes sin permiso.", style = MaterialTheme.typography.bodySmall)
+        SectionTitle("¿Qué quieres hacer?")
+        MenuCard(Icons.Default.Eco, "Recoger residuos", "Guarda una foto y marca el lugar") { create(true) }
+        MenuCard(Icons.Default.ReportProblem, "Reportar un problema", "Avisa de basura, baches o iluminación") { create(false) }
+        if (remote.loadingFeed) LinearProgressIndicator(Modifier.fillMaxWidth())
+        GroupCard {
+            GroupRow(Icons.AutoMirrored.Filled.List, "Mis registros · $owned",
+                "Tus fotos y avisos, aunque no tengas cuenta", history)
+            HorizontalDivider(color = PaceColors.Outline)
+            GroupRow(Icons.Default.AccountCircle, if (session == null) "Entrar para publicar" else "Sesión iniciada",
+                if (session == null) "Sin cuenta igual puedes guardar registros privados" else session!!.email,
+                account)
+        }
+        SectionTitle("Publicaciones de la comunidad")
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(map, { map = true }, label = { Text("Mapa") })
+            FilterChip(!map, { map = false }, label = { Text("Lista") })
+            Spacer(Modifier.weight(1f))
+            if (session != null) TextButton({ cloud.feed() }, enabled = !remote.loadingFeed) { Text("Actualizar") }
+        }
+        if (!map) {
+            Notice(if (session == null) "Inicia sesión para ver las publicaciones. Puedes guardar tus propios registros sin cuenta."
+                else if (remote.entries.isEmpty()) "Todavía no hay publicaciones cargadas. Tus registros privados están en Mis registros."
+                else "${remote.entries.size} publicaciones cargadas.")
+            remote.entries.forEach { entry ->
+                OutlinedCard(onClick = { detail(entry.id) }, Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(entryTitle(entry), style = MaterialTheme.typography.titleMedium)
+                        Text(if (entry.kind == "PLOGGING") "${entry.points} puntos" else if (entry.resolved) "Resuelto" else "Pendiente",
+                            style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted)
+                    }
+                }
+            }
+            if (remote.more && remote.entries.isNotEmpty()) OutlinedButton({ cloud.feed(true) }, enabled = !remote.loadingFeed) {
+                Text("Cargar más publicaciones")
+            }
+        } else {
+            Text(if (session == null) "Inicia sesión para ver las publicaciones de otras personas."
+                else "Toca una publicación del mapa para ver su detalle.",
+                style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted)
+        }
     }
 }
 
 @Composable
-fun CityWizard(plogging: Boolean, local: LocalViewModel, cloud: CloudViewModel, gps: () -> Unit, done: () -> Unit) {
+fun CityWizard(plogging: Boolean, local: LocalViewModel, cloud: CloudViewModel, location: MapLocationViewModel,
+    gps: () -> Unit, done: () -> Unit) {
     val state by local.state.collectAsStateWithLifecycle()
     val remote by cloud.state.collectAsStateWithLifecycle()
     val session by cloud.session.collectAsStateWithLifecycle()
@@ -81,6 +126,9 @@ fun CityWizard(plogging: Boolean, local: LocalViewModel, cloud: CloudViewModel, 
     val enabled = state.loaded && !state.busy && !remote.busy && !state.storageError
     var step by rememberSaveable(plogging) { mutableIntStateOf(0) }
     var aiConsent by rememberSaveable(plogging) { mutableStateOf(false) }
+    var manual by rememberSaveable(plogging) { mutableStateOf(false) }
+    val position by location.state.collectAsStateWithLifecycle()
+    if (step == 2) ObserveMapLocation(location)
     val context = LocalContext.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -97,7 +145,7 @@ fun CityWizard(plogging: Boolean, local: LocalViewModel, cloud: CloudViewModel, 
         when (step) {
             0 -> {
                 Text("Muéstranos qué has encontrado", style = MaterialTheme.typography.titleLarge)
-                Notice("Usa una imagen propia, sin personas ni información privada. La copia guardada será un JPEG comprimido sin metadatos.")
+                Text("Elige una foto propia sin personas ni información privada.")
                 draft.photoUri?.let { Photo(it, "Vista previa de la foto seleccionada") }
                 OutlinedButton({ picker.launch(arrayOf("image/*")) }, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
                     Text(if (draft.photoUri == null) "Seleccionar foto" else "Cambiar foto")
@@ -129,17 +177,28 @@ fun CityWizard(plogging: Boolean, local: LocalViewModel, cloud: CloudViewModel, 
                 }
             }
             2 -> {
-                Text("¿Dónde está?", style = MaterialTheme.typography.titleLarge)
-                OutlinedTextField(draft.latitude, { if (it.length <= 24) local.editDraft(draft.copy(latitude = it, consent = false)) },
-                    Modifier.fillMaxWidth(), label = { Text("Latitud (-90 a 90)") }, enabled = enabled && !state.capturingLocation, singleLine = true)
-                OutlinedTextField(draft.longitude, { if (it.length <= 24) local.editDraft(draft.copy(longitude = it, consent = false)) },
-                    Modifier.fillMaxWidth(), label = { Text("Longitud (-180 a 180)") }, enabled = enabled && !state.capturingLocation, singleLine = true)
-                OutlinedButton(gps, enabled = enabled && !state.capturingLocation) {
-                    Text(if (state.capturingLocation) "Buscando GPS…" else "Usar ubicación GPS actual")
+                Text("Marca el lugar", style = MaterialTheme.typography.titleLarge)
+                Text("Toca el mapa para colocar el marcador o usa tu ubicación. Revisa el lugar antes de continuar.")
+                val coordinates = LocalInput.coordinates(draft.latitude, draft.longitude)
+                MapPanel(pins = coordinates?.let { listOf(MapPin("draft", it.latitude, it.longitude, "Lugar del registro")) } ?: emptyList(),
+                    location = position, onLocate = gps, onSelect = { point ->
+                        if (enabled) local.editDraft(draft.copy(latitude = point.latitude.toString(),
+                            longitude = point.longitude.toString(), consent = false))
+                    })
+                OutlinedButton({
+                    position.position?.let { point -> local.editDraft(draft.copy(latitude = point.latitude.toString(),
+                        longitude = point.longitude.toString(), consent = false)) }
+                }, enabled = enabled && position.position != null, modifier = Modifier.fillMaxWidth()) {
+                    Text("Usar mi ubicación para este registro")
                 }
-                Text("También puedes escribir coordenadas con coma decimal sin conceder permisos.")
-                LocalInput.coordinates(draft.latitude, draft.longitude)?.let {
-                    MapPanel(pins = listOf(MapPin("draft", it.latitude, it.longitude, "Ubicación del registro")))
+                Text(if (coordinates == null) "Todavía no has marcado un lugar." else "Lugar seleccionado. Puedes ajustarlo tocando el mapa.")
+                TextButton({ manual = !manual }) { Text(if (manual) "Ocultar coordenadas" else "Introducir coordenadas manualmente") }
+                if (manual) {
+                    OutlinedTextField(draft.latitude, { if (it.length <= 24) local.editDraft(draft.copy(latitude = it, consent = false)) },
+                        Modifier.fillMaxWidth(), label = { Text("Latitud (-90 a 90)") }, enabled = enabled, singleLine = true)
+                    OutlinedTextField(draft.longitude, { if (it.length <= 24) local.editDraft(draft.copy(longitude = it, consent = false)) },
+                        Modifier.fillMaxWidth(), label = { Text("Longitud (-180 a 180)") }, enabled = enabled, singleLine = true)
+                    Text("Se acepta coma decimal. No necesitas permiso de ubicación para esta opción.")
                 }
             }
             3 -> {
@@ -158,7 +217,7 @@ fun CityWizard(plogging: Boolean, local: LocalViewModel, cloud: CloudViewModel, 
                 } else Notice("Este registro se guardará solo en el teléfono. Podrás publicarlo más tarde desde Mis registros.")
                 Button({ local.saveCityEntry(plogging, done) },
                     enabled = enabled && draft.consent && !state.capturingLocation, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (draft.publishConsent) "Guardar y publicar" else if (plogging) "Guardar plogging" else "Guardar reporte")
+                    Text(if (draft.publishConsent) "Guardar y publicar" else if (plogging) "Guardar recogida" else "Guardar aviso")
                 }
             }
         }
@@ -186,7 +245,7 @@ fun CityHistory(local: LocalViewModel, cloud: CloudViewModel) {
     var publishId by rememberSaveable { mutableStateOf<String?>(null) }
     Page("Lo que has aportado", "Todas tus copias locales. No se ocultan registros antiguos ni se suman puntos parciales.") {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(plogging, { plogging = true; shown = 20 }, label = { Text("Plogging (${state.plogging.size})") })
+            FilterChip(plogging, { plogging = true; shown = 20 }, label = { Text("Recogidas (${state.plogging.size})") })
             FilterChip(!plogging, { plogging = false; shown = 20 }, label = { Text("Avisos (${state.reports.size})") })
         }
         remote.error?.let { Notice(it, true) }
@@ -263,7 +322,7 @@ fun SharedEntryDetail(id: String, cloud: CloudViewModel, done: () -> Unit) {
 }
 
 fun entryTitle(entry: SharedCityEntry) = if (entry.kind == "PLOGGING")
-    "Plogging · ${WasteQuantity.entries.firstOrNull { it.name == entry.label }?.label ?: entry.label}"
+    "Recogida · ${WasteQuantity.entries.firstOrNull { it.name == entry.label }?.label ?: entry.label}"
 else ReportKind.entries.firstOrNull { it.name == entry.label }?.label ?: entry.label
 
 @Composable

@@ -40,7 +40,8 @@ private val tabs = listOf(MainTab("home", "Inicio", Icons.Default.Home),
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: ActivityViewModel, cloud: CloudViewModel) {
+fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: ActivityViewModel, cloud: CloudViewModel,
+    location: MapLocationViewModel) {
     val health by profile.state.collectAsStateWithLifecycle()
     val storage by local.state.collectAsStateWithLifecycle()
     val remote by cloud.state.collectAsStateWithLifecycle()
@@ -56,23 +57,28 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
     val context = LocalContext.current
     var pendingAction by rememberSaveable { mutableStateOf("START") }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (remote.busy || storage.busy || health.saving) {
+        if (remote.critical || storage.busy || health.saving) {
             local.showMessage("Espera a que termine la operación actual antes de iniciar el GPS.")
+        } else if (pendingAction == "MAP") {
+            location.refresh()
         } else if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
             if (pendingAction == "CITY") local.captureLocation() else activity.command(pendingAction)
         } else local.showMessage("El GPS requiere ubicación precisa. Puedes seguir usando el perfil y las coordenadas manuales.")
     }
     val requestGps: (String) -> Unit = { action ->
-        if (remote.busy || storage.busy || health.saving) {
+        if (remote.critical || storage.busy || health.saving) {
             local.showMessage("Espera a que termine la operación actual antes de iniciar el GPS.")
         } else {
             pendingAction = action
             val permissions = buildList {
                 add(Manifest.permission.ACCESS_FINE_LOCATION); add(Manifest.permission.ACCESS_COARSE_LOCATION)
-                if (action != "CITY" && Build.VERSION.SDK_INT >= 29) add(Manifest.permission.ACTIVITY_RECOGNITION)
-                if (action != "CITY" && Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+                if (action !in listOf("CITY", "MAP") && Build.VERSION.SDK_INT >= 29) add(Manifest.permission.ACTIVITY_RECOGNITION)
+                if (action !in listOf("CITY", "MAP") && Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
             }
-            if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED &&
+            if (action == "MAP" && (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED)) {
+                location.refresh()
+            } else if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED &&
                 permissions.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) {
                 if (action == "CITY") local.captureLocation() else activity.command(action)
             } else permission.launch(permissions.toTypedArray())
@@ -88,7 +94,7 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
     }
     PaceFitTheme {
         // In particular, an account deletion must not overlap new activity/profile/city actions.
-        if (remote.busy) Dialog(onDismissRequest = {}) {
+        if (remote.critical) Dialog(onDismissRequest = {}) {
             Surface(shape = MaterialTheme.shapes.large) {
                 Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -99,18 +105,22 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
         }
         Scaffold(
             topBar = {
-                TopAppBar(title = { Text(if (main) "pacefit" else when {
+                TopAppBar(title = { Text(if (main) tabs.first { it.route == route }.label else when {
                     route == "health" -> "Perfil de salud"
                     route == "account" -> "Tu cuenta"
                     route == "data" -> "Datos SQLite"
-                    route == "settings" -> "Ajustes y privacidad"
+                    route == "settings" -> "Ajustes"
+                    route == "privacy" -> "Privacidad y datos"
+                    route == "advanced" -> "Avanzado"
+                    route == "erase" -> "Borrar datos del teléfono"
+                    route == "activity/history" -> "Mis actividades"
                     route == "city/local" -> "Mis registros"
                     route.startsWith("city/new") -> "Nuevo registro"
                     route.startsWith("city/shared") -> "Publicación"
                     else -> "Detalle de actividad"
                 }, fontWeight = FontWeight.Bold, color = PaceColors.OnBackground) },
                     navigationIcon = { if (!main) IconButton({ nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") } },
-                    actions = { if (main) IconButton({ nav.navigate("settings") }, enabled = ready) { Icon(Icons.Default.Settings, "Ajustes", tint = PaceColors.Apricot) } },
+                    actions = { if (route == "profile") IconButton({ nav.navigate("settings") }, enabled = ready) { Icon(Icons.Default.Settings, "Ajustes", tint = PaceColors.Apricot) } },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = PaceColors.Background))
             },
             bottomBar = {
@@ -141,41 +151,33 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
             NavHost(nav, "home", Modifier.padding(padding)) {
                 composable("home") {
                     Dashboard(health, storage, sessions, { nav.navigate("health") }, { nav.navigate("activity") },
-                        { newCity(true) }, { id -> nav.navigate("activity/$id") })
+                        { newCity(true) }, { newCity(false) }, { id -> nav.navigate("activity/$id") })
                 }
-                composable("activity") { ActivityScreen(activity, local, requestGps, { nav.navigate("activity/$it") }) }
+                composable("activity") { ActivityScreen(activity, local, location, requestGps,
+                    { nav.navigate("activity/$it") }, { nav.navigate("activity/history") }) }
+                composable("activity/history") { ActivityHistory(activity) { nav.navigate("activity/$it") } }
                 composable("activity/{id}") { entry -> ActivityDetail(entry.arguments?.getString("id").orEmpty(), activity) }
                 composable("city") { CityHub(local, cloud, { newCity(it) }, { nav.navigate("city/local") },
-                    { nav.navigate("account") }, { nav.navigate("city/shared/$it") }) }
-                composable("city/new/plogging") { CityWizard(true, local, cloud, { requestGps("CITY") }) { nav.popBackStack() } }
-                composable("city/new/report") { CityWizard(false, local, cloud, { requestGps("CITY") }) { nav.popBackStack() } }
+                    { nav.navigate("account") }, { nav.navigate("city/shared/$it") }, location, { requestGps("MAP") }) }
+                composable("city/new/plogging") { CityWizard(true, local, cloud, location, { requestGps("MAP") }) { nav.popBackStack() } }
+                composable("city/new/report") { CityWizard(false, local, cloud, location, { requestGps("MAP") }) { nav.popBackStack() } }
                 composable("city/local") { CityHistory(local, cloud) }
                 composable("city/shared/{id}") { entry -> SharedEntryDetail(entry.arguments?.getString("id").orEmpty(), cloud) { nav.popBackStack() } }
                 composable("profile") {
-                    Page("Tu espacio", "Salud privada y cuenta pública, siempre separadas.") {
-                        SurfaceCard {
-                            FeatureLabel(Icons.Default.FavoriteBorder, "SOLO EN TU TELÉFONO")
-                            Text("Perfil de salud", style = MaterialTheme.typography.titleLarge)
-                            Text(if (health.profile == null) "Aún no has creado tu perfil." else "Guardado solo en este teléfono.")
-                            Button({ nav.navigate("health") }) { Text(if (health.profile == null) "Crear mi perfil" else "Editar mi perfil") }
-                        }
-                        SurfaceCard {
-                            FeatureLabel(Icons.Default.AccountCircle, "COMUNIDAD")
-                            Text("Cuenta de la comunidad", style = MaterialTheme.typography.titleLarge)
-                            Text(account?.email ?: "Inicia sesión para publicar y consultar el mapa compartido.")
-                            OutlinedButton({ nav.navigate("account") }) { Text(if (account == null) "Acceder a mi cuenta" else "Gestionar cuenta") }
-                        }
-                        MenuCard(Icons.Default.Storage, "Datos SQLite", "Tablas y directorios privados") { nav.navigate("data") }
-                        MenuCard(Icons.Default.Shield, "Privacidad y ajustes", "Permisos, detección y eliminación") { nav.navigate("settings") }
-                    }
+                    ProfileOverview(health, account?.email, { nav.navigate("health") },
+                        { nav.navigate("account") }, { nav.navigate("settings") }, { nav.navigate("privacy") })
                 }
-                composable("health") { ProfileEditor(health, profile, PaddingValues(), storage.busy || remote.busy || storage.storageError) }
-                composable("account") { AccountScreen(cloud, sessions.any { it.endedAt == null }) {
+                composable("health") { ProfileEditor(health, profile, PaddingValues(), storage.busy || remote.critical || storage.storageError) }
+                composable("account") { AccountScreen(cloud, sessions.any { it.endedAt == null }, storage.busy || health.saving) {
                     profile.resetAfterLocalErase(); local.clearDrafts()
                 } }
                 composable("settings") {
-                    SettingsScreen(local, { nav.navigate("data") }, { nav.navigate("account") }, sessions.any { it.endedAt == null })
+                    SettingsScreen({ nav.navigate("privacy") }, { nav.navigate("advanced") })
                 }
+                composable("privacy") { PrivacyScreen({ nav.navigate("health") }, { nav.navigate("erase") }, { nav.navigate("account") }) }
+                composable("advanced") { AdvancedSettings(local, { nav.navigate("data") }, sessions.any { it.endedAt == null }) }
+                composable("erase") { LocalEraseScreen(storage, local, health.saving || remote.busy || sessions.any { it.endedAt == null },
+                    profile::resetAfterLocalErase) }
                 composable("data") {
                     DataScreen(storage, local, PaddingValues(), health.saving || remote.busy || sessions.any { it.endedAt == null },
                         profile::resetAfterLocalErase)
@@ -187,30 +189,32 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
 
 @Composable
 private fun Dashboard(health: ProfileUiState, local: LocalUiState, sessions: List<ActivitySessionEntity>,
-    profile: () -> Unit, activity: () -> Unit, plogging: () -> Unit, detail: (String) -> Unit) {
-    Page("Tu día, a tu ritmo.", "Un paso por ti. Otro por tu ciudad.") {
-        HeroCard {
-            FeatureLabel(Icons.Default.FavoriteBorder, "MOVIMIENTO Y BIENESTAR")
-            HeroMetric("${sessions.count { it.endedAt != null }}", "actividades finalizadas")
-            Text("Ilustración decorativa · sin lectura cardíaca", style = MaterialTheme.typography.labelSmall,
-                color = PaceColors.OnBackground)
-            Text(if (sessions.any { it.endedAt == null }) "Tienes una actividad en curso" else "¿Salimos a movernos?",
+    profile: () -> Unit, activity: () -> Unit, plogging: () -> Unit, report: () -> Unit, detail: (String) -> Unit) {
+    val pending = sessions.any { it.endedAt == null }
+    Page("¿Qué quieres hacer hoy?", "Tu resumen real y las acciones principales.") {
+        SurfaceCard {
+            Text(if (pending) "Tienes una actividad sin finalizar" else "Caminar o correr",
                 style = MaterialTheme.typography.titleLarge)
-            Text("Tu recorrido se guarda en privado, incluso con la pantalla apagada.")
+            Text(if (pending) "Termínala o consúltala antes de empezar otra."
+                else "Muévete y guarda el recorrido en tu teléfono. El mapa muestra tu posición real.",
+                style = MaterialTheme.typography.bodyMedium, color = PaceColors.Muted)
             Button(activity, Modifier.fillMaxWidth()) {
                 Icon(Icons.AutoMirrored.Filled.DirectionsRun, null, Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(if (sessions.any { it.endedAt == null }) "Continuar actividad" else "Ir a mi actividad")
+                Text(if (pending) "Ver actividad en curso" else "Iniciar actividad")
             }
         }
-        MetricGrid(listOf("${local.plogging.size}" to "recogidas locales",
-            "${local.reports.count { !it.resolved }}" to "avisos locales pendientes"))
-        if (health.profile == null) MenuCard(Icons.Default.FavoriteBorder, "Completa tu perfil", "Tus datos se quedan en SQLite", profile)
-        MenuCard(Icons.Default.Eco, "Deja una huella positiva", "Registra una recogida de residuos", plogging)
-        Text("Últimas actividades", style = MaterialTheme.typography.titleLarge)
-        if (sessions.isEmpty()) Notice("Aquí verás tus recorridos reales. Empieza tu primera actividad para crear uno.")
-        sessions.take(3).forEach { session -> SessionCard(session) { detail(session.id) } }
-        Text("Herramienta de orientación, no un dispositivo médico.", style = MaterialTheme.typography.bodySmall)
+        SectionTitle("Tu resumen", { TextButton(activity) { Text("Ver historial") } })
+        MetricGrid(listOf("${sessions.size}" to "Recorridos guardados",
+            "${local.plogging.size + local.reports.size}" to "Registros de ciudad"))
+        sessions.firstOrNull()?.let { session -> SessionCard(session) { detail(session.id) } }
+        SectionTitle("Cuida tu ciudad")
+        MenuCard(Icons.Default.Eco, "Recoger residuos", "Guarda una foto y marca el lugar", plogging)
+        MenuCard(Icons.Default.ReportProblem, "Reportar un problema", "Avisa de basura, baches o iluminación", report)
+        if (health.profile == null) {
+            SectionTitle("Tus datos de salud")
+            MenuCard(Icons.Default.FavoriteBorder, "Completa tus medidas", "Son privadas y solo se guardan en este teléfono", profile)
+        }
     }
 }
 

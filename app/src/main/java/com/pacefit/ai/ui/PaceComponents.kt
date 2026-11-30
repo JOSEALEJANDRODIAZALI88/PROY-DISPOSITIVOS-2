@@ -2,6 +2,7 @@ package com.pacefit.ai.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,12 +33,23 @@ fun Page(title: String, subtitle: String = "", padding: PaddingValues = PaddingV
          content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(
         listOf(Color(0xFF211116), PaceColors.Background), endY = 650f))
-        .padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (title.isNotBlank()) Text(title, style = MaterialTheme.typography.headlineMedium)
-        if (subtitle.isNotBlank()) Text(subtitle, color = PaceColors.Muted)
+        .padding(padding).imePadding().verticalScroll(rememberScrollState())
+        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (title.isNotBlank()) Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        if (subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = PaceColors.Muted)
         content()
-        Spacer(Modifier.height(12.dp))
+    }
+}
+
+/** Section heading with an optional trailing action, so groups never compete with the map or the main button. */
+@Composable
+fun SectionTitle(text: String, action: (@Composable () -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold, color = PaceColors.OnBackground)
+        action?.invoke()
     }
 }
 
@@ -117,6 +129,31 @@ fun MenuCard(icon: ImageVector, title: String, subtitle: String, action: () -> U
         }
     }
 }
+
+/** Single card holding related rows; dividers keep the list readable without duplicating card borders. */
+@Composable
+fun GroupCard(content: @Composable ColumnScope.() -> Unit) {
+    Card(Modifier.fillMaxWidth().background(cardBrush, MaterialTheme.shapes.large),
+        shape = MaterialTheme.shapes.large, border = BorderStroke(1.dp, PaceColors.Outline),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent)) {
+        Column(content = content)
+    }
+}
+
+@Composable
+fun GroupRow(icon: ImageVector, title: String, subtitle: String? = null, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick)
+        .padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Icon(icon, null, tint = PaceColors.Apricot, modifier = Modifier.size(22.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, fontWeight = FontWeight.SemiBold)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted)
+        }
+        Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = PaceColors.Muted, modifier = Modifier.size(18.dp))
+    }
+}
+
 
 @Composable
 fun MetricGrid(items: List<Pair<String, String>>) {

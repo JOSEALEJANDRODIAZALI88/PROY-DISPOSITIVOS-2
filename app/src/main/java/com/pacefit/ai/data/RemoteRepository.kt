@@ -184,6 +184,11 @@ class RemoteRepository(context: Context, private val database: HealthDatabase, p
         require(name.trim().length in 2..50) { "El nombre público debe tener de 2 a 50 caracteres." }
         authorized("/rest/v1/rpc/accept_social_profile", "POST", json(JSONObject().put("p_display_name", name.trim())))
     }
+    suspend fun publicName(userId: String): String? {
+        require(userId.matches(Regex("[0-9a-f-]{36}")))
+        val data = JSONArray(authorized("/rest/v1/social_profiles?select=display_name&user_id=eq.$userId&limit=1"))
+        return if (data.length() == 0) null else data.getJSONObject(0).getString("display_name")
+    }
     suspend fun logout() {
         // Require the real server logout to succeed; don't falsely claim refresh tokens were revoked offline.
         authorized("/auth/v1/logout?scope=global", "POST", "".toRequestBody())

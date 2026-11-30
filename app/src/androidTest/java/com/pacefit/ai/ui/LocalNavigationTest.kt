@@ -4,9 +4,15 @@ import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
 import android.graphics.Bitmap
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.core.content.FileProvider
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
@@ -29,8 +35,18 @@ class LocalNavigationTest {
     private var image: File? = null
     @Before fun cleanTestStorage() = runBlocking { app.initialization.join(); app.localRepository.eraseAll() }
     @After fun release() { image?.delete() }
-    private fun openHealth() {
+    private fun openProfile() {
+        compose.waitUntil(20_000) {
+            compose.onAllNodes(hasText("Perfil") and isEnabled(), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText("Perfil", useUnmergedTree = true).performClick()
+        compose.waitUntil(20_000) { compose.onAllNodesWithText("Mi perfil").fetchSemanticsNodes().isNotEmpty() }
+    }
+    private fun openHealth() {
+        openProfile()
+        compose.waitUntil(20_000) {
+            compose.onAllNodes(hasText("Crear mi perfil") or hasText("Editar mi perfil")).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNode(hasText("Crear mi perfil") or hasText("Editar mi perfil")).performScrollTo().performClick()
         compose.waitUntil(20_000) { compose.onAllNodes(hasText("Peso (kg)") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
     }
@@ -54,12 +70,13 @@ class LocalNavigationTest {
     }
     @Test fun dataScreenShowsTablesColumnsAndPrivateDirectories() {
         compose.waitUntil(20_000) {
-            compose.onAllNodesWithText("Tu día, a tu ritmo.").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText("¿Qué quieres hacer hoy?").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("Ilustración decorativa · sin lectura cardíaca")
-            .performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Perfil", useUnmergedTree = true).performClick()
-        compose.onNodeWithText("Datos SQLite").performScrollTo().performClick()
+        openProfile()
+        compose.onNodeWithText("Datos SQLite").assertDoesNotExist()
+        compose.onNodeWithText("Ajustes", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithText("Avanzado").performScrollTo().performClick()
+        compose.onNodeWithText("Ver tablas SQLite y directorios").performScrollTo().performClick()
         compose.waitUntil(20_000) { compose.onAllNodesWithText("Vista de hasta 50 filas", substring = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Fotos de plogging:", substring = true).assertExists()
         compose.onNodeWithTag("sqlite-table").performScrollTo()
@@ -69,16 +86,17 @@ class LocalNavigationTest {
     }
     @Test fun cityWizardPersistsPhotoAndManualCommaCoordinatesWithoutGpsCall() {
         compose.onNodeWithText("Ciudad", useUnmergedTree = true).performClick()
-        compose.onNodeWithText("Plogging").performClick()
+        compose.onNodeWithText("Recoger residuos").performClick()
         choosePhoto()
         compose.onNodeWithText("Continuar").performScrollTo().performClick()
         compose.onNodeWithText("Medio").performScrollTo().performClick()
         compose.onNodeWithText("Continuar").performScrollTo().performClick()
+        compose.onNodeWithText("Introducir coordenadas manualmente").performScrollTo().performClick()
         compose.onNodeWithText("Latitud (-90 a 90)").performScrollTo().performTextReplacement("-16,5")
         compose.onNodeWithText("Longitud (-180 a 180)").performScrollTo().performTextReplacement("-68,1")
         compose.onNodeWithText("Continuar").performScrollTo().performClick()
         compose.onNodeWithText("Confirmo la clasificación", substring = true).performScrollTo().performClick()
-        compose.onNodeWithText("Guardar plogging").performScrollTo().performClick()
+        compose.onNodeWithText("Guardar recogida").performScrollTo().performClick()
         compose.waitUntil(30_000) { runBlocking { app.localRepository.plogging.first().size == 1 } }
         val entry = runBlocking { app.localRepository.plogging.first().single() }
         Assert.assertEquals(-16.5, entry.latitude, 0.0001)
@@ -123,8 +141,8 @@ class LocalNavigationTest {
         compose.onNodeWithText("Peso (kg)").performScrollTo().assertTextContains("")
     }
     @Test fun accountReflectsActualServerConfiguration() {
-        compose.onNodeWithText("Perfil", useUnmergedTree = true).performClick()
-        compose.onNodeWithText("Acceder a mi cuenta").performScrollTo().performClick()
+        openProfile()
+        compose.onNodeWithText("Mi cuenta").performScrollTo().performClick()
         if (com.pacefit.ai.BuildConfig.SUPABASE_URL.startsWith("https://") &&
             com.pacefit.ai.BuildConfig.SUPABASE_ANON_KEY.isNotBlank()) {
             compose.onNodeWithText("Servidor sin conectar").assertDoesNotExist()
@@ -136,8 +154,8 @@ class LocalNavigationTest {
         }
     }
     @Test fun emailConfirmationScreenRequiresCompleteCodeAndSurvivesRecreationWithoutCode() {
-        compose.onNodeWithText("Perfil", useUnmergedTree = true).performClick()
-        compose.onNodeWithText("Acceder a mi cuenta").performScrollTo().performClick()
+        openProfile()
+        compose.onNodeWithText("Mi cuenta").performScrollTo().performClick()
         compose.onNodeWithText("Ya tengo un código de confirmación").performScrollTo().performClick()
         compose.onNodeWithText("Correo electrónico").performScrollTo().performTextReplacement("owned@example.test")
         compose.onNodeWithText("Confirmar mi correo").performScrollTo().assertIsNotEnabled()
@@ -155,5 +173,50 @@ class LocalNavigationTest {
         Assert.assertEquals("", compose.onNodeWithText("Código de confirmación").performScrollTo()
             .fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
         compose.onNodeWithText("Confirmar mi correo").performScrollTo().assertIsNotEnabled()
+    }
+    @Test fun cityMapCanBeUsedWithoutStartingAnActivityOrSigningIn() {
+        compose.onNodeWithText("Ciudad", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Mi ubicación").assertIsDisplayed()
+        compose.onNodeWithText("Recoger residuos").assertIsDisplayed()
+        Assert.assertNull(runBlocking { app.activityRepository.unfinished() })
+        compose.onNodeWithText("Lista", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithText("Inicia sesión para ver las publicaciones.", substring = true).assertExists()
+    }
+    @Test fun activitiesHistoryIsSeparateFromLiveControls() {
+        compose.onNodeWithText("Actividad", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Mi ubicación").assertIsDisplayed()
+        compose.onNodeWithText("Iniciar actividad").assertIsDisplayed()
+        compose.onNodeWithText("Mis actividades", substring = true).performScrollTo().performClick()
+        compose.onNodeWithText("Aún no has registrado actividades.", substring = true).assertExists()
+        Assert.assertNull(runBlocking { app.activityRepository.unfinished() })
+    }
+    @Test fun largeTextAllowsTheWholeMapAndActionsToBeReachedWithoutRecording() {
+        compose.runOnUiThread {
+            val models = ViewModelProvider(compose.activity)
+            val profile = models[ProfileViewModel::class.java]
+            val local = models[LocalViewModel::class.java]
+            val activity = models[ActivityViewModel::class.java]
+            val cloud = models[CloudViewModel::class.java]
+            val location = models[MapLocationViewModel::class.java]
+            compose.activity.setContent {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                    PaceFitRoot(profile, local, activity, cloud, location)
+                }
+            }
+        }
+        compose.waitUntil(20_000) {
+            compose.onAllNodes(hasText("Actividad") and isEnabled(), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Actividad", useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("map-panel").performScrollTo().assertHeightIsEqualTo(360.dp)
+        // The locate control lives inside the map; the map is what gets scrolled here.
+        compose.onNodeWithText("Mi ubicación").assertExists()
+        compose.onNodeWithText("Iniciar actividad").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Ciudad", useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("map-panel").performScrollTo().assertHeightIsEqualTo(360.dp)
+        compose.onNodeWithText("Mi ubicación").assertExists()
+        compose.onNodeWithText("Recoger residuos").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Reportar un problema").performScrollTo().assertIsDisplayed()
+        Assert.assertNull(runBlocking { app.activityRepository.unfinished() })
     }
 }

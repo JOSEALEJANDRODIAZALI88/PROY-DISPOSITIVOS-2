@@ -51,6 +51,7 @@ class CloudConnectionTest {
             assertTrue(remote.signIn(credentials.getString("email"), credentials.getString("password"), false))
             assertEquals(credentials.getString("user_id"), remote.session.value?.userId)
             remote.acceptProfile("Prueba Android")
+            assertEquals("Prueba Android", remote.publicName(credentials.getString("user_id")))
             app.healthRepository.save(HealthProfile(72.5, 175.0, 25, ProfileSex.UNSPECIFIED, System.currentTimeMillis()))
             val bitmap = Bitmap.createBitmap(32, 16, Bitmap.Config.ARGB_8888)
             source.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it)) }

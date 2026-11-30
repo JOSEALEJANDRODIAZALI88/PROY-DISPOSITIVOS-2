@@ -1,11 +1,24 @@
 # PaceFit AI
 
-Android en español · **0.3.0-beta.2** · rama `integrante-4-diaz`.
+Android en español · **0.3.0-beta.3** · rama `integrante-4-diaz`.
 Fuente: [`recursos/PaceFit_AI_informe_final_Kanban.docx`](recursos/PaceFit_AI_informe_final_Kanban.docx).
 
 Resumen de lo implementado, pruebas aprobadas y pendientes: **[ESTADO_ENTREGA.md](ESTADO_ENTREGA.md)**.
 
 ## Una interfaz, cuatro espacios
+
+La revisión UX beta3 prioriza tareas: mapa visible antes de grabar, **Mi ubicación** con
+precisión real, controles de grabación separados del historial, registro de lugares
+tocando el mapa y un perfil con salud/cuenta/privacidad diferenciadas. No confunde una
+ciudad predeterminada o una ruta histórica con tu posición. [Guía UX](docs/UX.md).
+La última distribución corrige el desbordamiento de tarjetas y botones en pantallas
+pequeñas: cada sección tiene una tarea principal, el contenido se desplaza y el estado
+de ubicación está fuera del mapa.
+La compilación, 44 unitarias y 28 instrumentadas en cada Android 8 y 15 aprobaron
+con el mismo APK (`6826c97f…`). Se revisaron capturas reales de las cuatro secciones/Cuenta,
+el punto de ubicación, fuente al 200 % y avisos de permisos, GPS desactivado y falta de Internet.
+Esto no sustituye la aceptación en teléfonos ni una prueba de usabilidad con personas.
+Los resultados beta2 de abajo son históricos.
 
 La edición visual sigue el kit local `recursos/estetica`: fondo burdeos oscuro, coral,
 tarjetas con degradado, controles redondeados e ilustración nativa decorativa.
@@ -37,8 +50,9 @@ El **25/11/2026** también se creó y desplegó el proyecto exclusivo **PaceFit 
 Sus cuatro migraciones y cuatro Edge Functions ya están desplegadas; **27 comprobaciones HTTPS
 contra el servidor cloud aprobaron**, con cuentas desechables propias.
 La integración anterior se probó contra ese servidor desde Android 8 y 15.
-La edición visual actual recompiló correctamente: 38 unitarias, Lint sin errores y
-24 instrumentadas aprobadas en cada API 26 y 35 sobre el mismo APK.
+La revisión UX actual recompiló correctamente: 44 unitarias y Lint sin errores
+(19 advertencias). Las 28 instrumentadas aprobaron en cada API 26 y 35 sobre el mismo APK,
+con borrado real de la cuenta de prueba verificado en el servidor.
 La URL y clave pública están configuradas localmente, nunca la clave de servidor.
 El **27/11/2026** se conectaron la clave y el modelo Gemini privadamente al servidor;
 su presencia se verificó sin mostrar valores.
@@ -109,7 +123,8 @@ Docker Desktop y Node/npm necesarios solo para el backend local.
 
 ## SQLite, directorios y pruebas Android
 
-**Perfil → Datos SQLite** muestra nueve tablas, columnas, recuentos y hasta 50 filas por consulta.
+**Perfil → Ajustes → Avanzado → Ver tablas SQLite y directorios** muestra nueve tablas,
+columnas, recuentos y hasta 50 filas por consulta.
 También: Android Studio → App Inspection → Database Inspector.
 Esquema, rutas, migraciones y consultas: [`docs/SQLITE.md`](docs/SQLITE.md).
 
@@ -175,7 +190,8 @@ HTTPS · `ui/`: Navigation Compose/pantallas/ViewModels · `supabase/`: SQL/RLS/
 y pgTAP · `scripts/`: integración local/cloud, administración e ingreso privado de configuración.
 
 Repositorio independiente: <https://github.com/JOSEALEJANDRODIAZALI88/PROY-DISPOSITIVOS-2>.
-La actualización visual `0.3.0-beta.2` se publica en
+La actualización visual `0.3.0-beta.2` está publicada en
 [`integrante-4-diaz`](https://github.com/JOSEALEJANDRODIAZALI88/PROY-DISPOSITIVOS-2/tree/integrante-4-diaz),
 con el historial funcional `0.3.0-beta.1` y `0.2.0-local.1` conservado. No cambiar el remoto del repositorio padre ni
 sobrescribir `main` o `primera-version`. La publicación no implica cerrar los pendientes de aceptación.
+La revisión UX `0.3.0-beta.3` todavía es local; no se ha publicado una nueva actualización.
