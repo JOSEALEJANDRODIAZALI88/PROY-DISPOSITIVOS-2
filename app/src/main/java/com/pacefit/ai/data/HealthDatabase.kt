@@ -41,8 +41,9 @@ interface HealthProfileDao {
 @Database(
     entities = [HealthProfileEntity::class, TransportSegmentEntity::class, PloggingEntity::class,
         UrbanReportEntity::class, LocalSettingsEntity::class, ActivitySessionEntity::class,
-        RoutePointEntity::class, SessionSegmentEntity::class, PublicationEntity::class],
-    version = 3,
+        RoutePointEntity::class, SessionSegmentEntity::class, PublicationEntity::class,
+        PendingZoneMeterEntity::class],
+    version = 4,
     exportSchema = true,
 )
 abstract class HealthDatabase : RoomDatabase() {
@@ -52,6 +53,11 @@ abstract class HealthDatabase : RoomDatabase() {
     abstract fun publicationDao(): PublicationDao
 
     companion object {
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS pending_zone_meters (requestId TEXT NOT NULL PRIMARY KEY, latitude REAL NOT NULL, longitude REAL NOT NULL, meters REAL NOT NULL, createdAt INTEGER NOT NULL, attempts INTEGER NOT NULL)")
+            }
+        }
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS activity_sessions (id TEXT NOT NULL PRIMARY KEY, startedAt INTEGER NOT NULL, endedAt INTEGER, state TEXT NOT NULL, durationMillis INTEGER NOT NULL)")

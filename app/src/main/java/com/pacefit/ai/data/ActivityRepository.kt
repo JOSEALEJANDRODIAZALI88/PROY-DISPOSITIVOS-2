@@ -2,8 +2,10 @@ package com.pacefit.ai.data
 
 import androidx.room.*
 import com.pacefit.ai.domain.DetectedSegment
+import com.pacefit.ai.domain.ZonePolicy
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 @Entity(tableName = "activity_sessions")
 data class ActivitySessionEntity(
@@ -85,6 +87,27 @@ class ActivityRepository(private val database: HealthDatabase, private val local
             database.activityDao().save(old.copy(durationMillis = old.durationMillis + extraMillis.coerceAtLeast(0)))
         }
     }
+    suspend fun creditZones(sessionId: String) = local.access {
+        val points = database.activityDao().points(sessionId).first()
+        val active = database.activityDao().segments(sessionId).first().filter { it.includedInMetrics }
+        if (active.isEmpty()) return@access
+        points.zipWithNext().forEach { (a, b) ->
+            if (b.timeMillis - a.timeMillis !in 1..15_000) return@forEach
+            if (active.none { a.timeMillis >= it.startedAt && a.timeMillis < it.endedAt }) return@forEach
+            val meters = runCatching {
+                ZonePolicy.distanceMeters(a.latitude, a.longitude, b.latitude, b.longitude)
+            }.getOrNull() ?: return@forEach
+            val legs = runCatching {
+                ZonePolicy.legs(sessionId, a.id, b.id, a.latitude, a.longitude, b.latitude, b.longitude, meters)
+            }.getOrNull() ?: return@forEach
+            legs.forEach { leg ->
+                    database.localDao().insertZoneMeter(
+                        PendingZoneMeterEntity(leg.requestId, leg.latitude, leg.longitude, leg.meters, a.timeMillis)
+                    )
+                }
+        }
+    }
+
     suspend fun segment(sessionId: String, value: DetectedSegment) = local.access {
         database.withTransaction {
             val old = database.activityDao().find(sessionId) ?: return@withTransaction

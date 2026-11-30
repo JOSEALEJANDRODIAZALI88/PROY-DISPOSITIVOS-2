@@ -27,6 +27,7 @@ class LocalRepository(
     val segments get() = dao.observeSegments()
     val plogging get() = dao.observePlogging()
     val reports get() = dao.observeReports()
+    val pendingZones get() = dao.observeZoneMeterCount()
 
     suspend fun initialize() = locked {
         photos.ensureDirectories()
@@ -122,6 +123,7 @@ class LocalRepository(
             dao.deletePlogging()
             dao.deleteReports()
             dao.deleteSettings()
+            dao.deleteZoneMeters()
             database.profileDao().delete()
         }
         check(photos.eraseMarker.delete()) { "El borrado debe completarse al volver a abrir la app." }
@@ -142,6 +144,10 @@ class LocalRepository(
         }
     }
 
+    internal suspend fun zoneQueue(): List<PendingZoneMeterEntity> = locked { dao.pendingZoneMeters() }
+    internal suspend fun zoneSent(requestId: String) = locked { dao.deleteZoneMeter(requestId) }
+    internal suspend fun zoneFailed(requestId: String) = locked { dao.retryZoneMeter(requestId) }
+
     internal suspend fun <T> access(block: suspend () -> T): T = locked(block)
 
     private fun validateCoordinates(coordinates: Coordinates) {
@@ -159,6 +165,7 @@ class LocalRepository(
 
     companion object {
         val TABLES = listOf("health_profile", "transport_segments", "plogging_entries", "urban_reports",
-            "local_settings", "activity_sessions", "route_points", "session_segments", "city_publications")
+            "local_settings", "activity_sessions", "route_points", "session_segments", "city_publications",
+            "pending_zone_meters")
     }
 }

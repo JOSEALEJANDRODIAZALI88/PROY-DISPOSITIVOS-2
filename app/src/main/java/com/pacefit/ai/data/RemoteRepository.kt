@@ -30,6 +30,9 @@ data class SharedCityEntry(val id: String, val ownerId: String, val kind: String
     val description: String, val latitude: Double, val longitude: Double, val points: Int,
     val resolved: Boolean, val photoPath: String)
 data class PhotoSuggestion(val label: String, val reason: String, val unsafe: Boolean)
+data class ZoneCell(val cellId: String, val week: String, val ownerId: String, val meters: Double, val disputed: Boolean)
+data class ZoneRank(val userId: String, val week: String, val meters: Double, val cells: Int)
+data class ZoneProgress(val cellId: String, val meters: Double)
 class RemoteError(message: String, val status: Int = 0) : Exception(message)
 
 /** Tokens are encrypted with a non-exportable Android Keystore key, never prefs/plaintext/backup. */
@@ -246,6 +249,44 @@ class RemoteRepository(context: Context, private val database: HealthDatabase, p
     suspend fun deletePublication(id: String) {
         authorized("/functions/v1/city-delete", "POST", json(JSONObject().put("id", id)))
         local.access { database.publicationDao().delete(id) }
+    }
+    suspend fun addZoneMeters(entry: PendingZoneMeterEntity): ZoneProgress {
+        val data = JSONArray(authorized("/rest/v1/rpc/add_zone_meters", "POST", json(JSONObject()
+            .put("p_latitude", entry.latitude).put("p_longitude", entry.longitude)
+            .put("p_meters", entry.meters).put("p_request_id", entry.requestId))))
+        val row = data.getJSONObject(0)
+        return ZoneProgress(row.getString("cell_id"), row.getDouble("meters"))
+    }
+    suspend fun flushZones(): List<ZoneCell> {
+        local.zoneQueue().forEach { entry ->
+            try {
+                addZoneMeters(entry)
+                local.zoneSent(entry.requestId)
+            } catch (error: RemoteError) {
+                if (error.status == 0 || error.status == 401 || error.status == 403 ||
+                    error.status == 408 || error.status == 429 || error.status >= 500) {
+                    local.zoneFailed(entry.requestId)
+                    throw error
+                }
+                local.zoneSent(entry.requestId)
+            }
+        }
+        return zoneOwners()
+    }
+    suspend fun zoneOwners(): List<ZoneCell> {
+        val data = JSONArray(authorized("/rest/v1/zone_owners?select=cell_id,week,user_id,meters,disputed&limit=2000"))
+        return (0 until data.length()).map { index ->
+            val row = data.getJSONObject(index)
+            ZoneCell(row.getString("cell_id"), row.getString("week"), row.getString("user_id"),
+                row.getDouble("meters"), row.getBoolean("disputed"))
+        }
+    }
+    suspend fun zoneRanking(): List<ZoneRank> {
+        val data = JSONArray(authorized("/rest/v1/zone_weekly_ranking?select=user_id,week,meters,cells&order=meters.desc,user_id&limit=50"))
+        return (0 until data.length()).map { index ->
+            val row = data.getJSONObject(index)
+            ZoneRank(row.getString("user_id"), row.getString("week"), row.getDouble("meters"), row.getInt("cells"))
+        }
     }
     suspend fun deleteAccount(confirmation: String) {
         withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {

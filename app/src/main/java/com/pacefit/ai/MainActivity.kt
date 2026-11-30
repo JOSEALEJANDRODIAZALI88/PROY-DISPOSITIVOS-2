@@ -13,6 +13,7 @@ import com.pacefit.ai.ui.LocalViewModel
 import com.pacefit.ai.ui.ActivityViewModel
 import com.pacefit.ai.ui.CloudViewModel
 import com.pacefit.ai.ui.MapLocationViewModel
+import com.pacefit.ai.ui.ZoneViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,7 +29,8 @@ class MainActivity : ComponentActivity() {
             val activity: ActivityViewModel = viewModel()
             val cloud: CloudViewModel = viewModel()
             val location: MapLocationViewModel = viewModel()
-            PaceFitRoot(profile, local, activity, cloud, location)
+            val zones: ZoneViewModel = viewModel()
+            PaceFitRoot(profile, local, activity, cloud, location, zones)
         }
     }
 }

@@ -126,8 +126,10 @@ class ActivityRecordingService : Service() {
                     val wasRunning = monitor != null
                     monitor?.stop(); monitor = null; ticker?.cancel()
                     if (session == null) session = app.activityRepository.unfinished()
-                    session?.let { session = app.activityRepository.change(it.id, "FINISHED",
-                        if (wasRunning) elapsed() else 0) }
+                    session?.let {
+                        session = app.activityRepository.change(it.id, "FINISHED", if (wasRunning) elapsed() else 0)
+                        runCatching { app.activityRepository.creditZones(it.id) }
+                    }
                     ActivityRecording.mutable.value = RecordingState(status = "Actividad guardada")
                     stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
                 }

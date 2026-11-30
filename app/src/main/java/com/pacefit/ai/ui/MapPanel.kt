@@ -46,6 +46,8 @@ import org.osmdroid.views.overlay.Polygon
 import org.osmdroid.views.overlay.Polyline
 
 data class MapPin(val id: String, val latitude: Double, val longitude: Double, val label: String)
+data class MapZone(val cellId: String, val south: Double, val west: Double, val north: Double, val east: Double,
+    val ownerId: String, val meters: Double, val disputed: Boolean, val mine: Boolean)
 
 @Composable
 private fun mapOnline(): Boolean {
@@ -100,7 +102,7 @@ fun LocationStatus(location: MapLocationState?, onAction: (() -> Unit)? = null) 
 @Composable
 fun MapPanel(modifier: Modifier = Modifier,
     points: List<RoutePointEntity> = emptyList(), segments: List<TransportSegmentEntity> = emptyList(),
-    pins: List<MapPin> = emptyList(), onPin: (String) -> Unit = {},
+    pins: List<MapPin> = emptyList(), zones: List<MapZone> = emptyList(), onPin: (String) -> Unit = {},
     location: MapLocationState? = null, onLocate: (() -> Unit)? = null,
     onSelect: ((Coordinates) -> Unit)? = null, mapHeight: Dp = 300.dp) {
     val context = LocalContext.current
@@ -122,7 +124,8 @@ fun MapPanel(modifier: Modifier = Modifier,
         }
     }
     fun fit() {
-        val positions = points.map { GeoPoint(it.latitude, it.longitude) } + pins.map { GeoPoint(it.latitude, it.longitude) }
+        val positions = points.map { GeoPoint(it.latitude, it.longitude) } + pins.map { GeoPoint(it.latitude, it.longitude) } +
+            zones.map { GeoPoint((it.south + it.north) / 2, (it.west + it.east) / 2) }
         if (positions.isEmpty()) return
         if (positions.size == 1 || positions.distinctBy { it.latitude to it.longitude }.size == 1) {
             map.controller.setZoom(16.0); map.controller.setCenter(positions.first())
@@ -158,6 +161,23 @@ fun MapPanel(modifier: Modifier = Modifier,
                     }
                     override fun longPressHelper(p: GeoPoint) = singleTapConfirmedHelper(p)
                 }))
+                zones.forEach { zone ->
+                    it.overlays.add(Polygon().apply {
+                        setPoints(listOf(GeoPoint(zone.south, zone.west), GeoPoint(zone.south, zone.east),
+                            GeoPoint(zone.north, zone.east), GeoPoint(zone.north, zone.west)))
+                        fillPaint.color = when {
+                            zone.disputed -> Color.argb(95, 255, 198, 139)
+                            zone.mine -> Color.argb(95, 255, 92, 88)
+                            else -> Color.argb(55, 148, 198, 255)
+                        }
+                        outlinePaint.color = when {
+                            zone.disputed -> Color.rgb(255, 198, 139)
+                            zone.mine -> Color.rgb(255, 92, 88)
+                            else -> Color.rgb(148, 198, 255)
+                        }
+                        outlinePaint.strokeWidth = 4f
+                    })
+                }
                 points.zipWithNext().forEach { (a, b) ->
                     if (b.timeMillis - a.timeMillis in 1..15_000) {
                         val classification = segments.firstOrNull { s -> a.timeMillis >= s.startedAt && b.timeMillis <= s.endedAt }?.classification
@@ -198,7 +218,7 @@ fun MapPanel(modifier: Modifier = Modifier,
                         it.controller.setCenter(position); initialized = true
                     }
                 }
-                if (!initialized && location?.position == null && (points.isNotEmpty() || pins.isNotEmpty())) {
+                if (!initialized && location?.position == null && (points.isNotEmpty() || pins.isNotEmpty() || zones.isNotEmpty())) {
                     it.post { fit() }; initialized = true
                 }
                 it.contentDescription = when {

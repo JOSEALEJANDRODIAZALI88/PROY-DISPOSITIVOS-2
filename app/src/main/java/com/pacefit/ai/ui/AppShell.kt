@@ -41,7 +41,7 @@ private val tabs = listOf(MainTab("home", "Inicio", Icons.Default.Home),
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: ActivityViewModel, cloud: CloudViewModel,
-    location: MapLocationViewModel) {
+    location: MapLocationViewModel, zones: ZoneViewModel) {
     val health by profile.state.collectAsStateWithLifecycle()
     val storage by local.state.collectAsStateWithLifecycle()
     val remote by cloud.state.collectAsStateWithLifecycle()
@@ -113,6 +113,7 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                     route == "privacy" -> "Privacidad y datos"
                     route == "advanced" -> "Avanzado"
                     route == "erase" -> "Borrar datos del teléfono"
+                    route == "zones" -> "Zonas"
                     route == "activity/history" -> "Mis actividades"
                     route == "city/local" -> "Mis registros"
                     route.startsWith("city/new") -> "Nuevo registro"
@@ -151,12 +152,14 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
             NavHost(nav, "home", Modifier.padding(padding)) {
                 composable("home") {
                     Dashboard(health, storage, sessions, { nav.navigate("health") }, { nav.navigate("activity") },
-                        { newCity(true) }, { newCity(false) }, { id -> nav.navigate("activity/$id") })
+                        { newCity(true) }, { newCity(false) }, { id -> nav.navigate("activity/$id") },
+                        { nav.navigate("zones") })
                 }
                 composable("activity") { ActivityScreen(activity, local, location, requestGps,
                     { nav.navigate("activity/$it") }, { nav.navigate("activity/history") }) }
                 composable("activity/history") { ActivityHistory(activity) { nav.navigate("activity/$it") } }
                 composable("activity/{id}") { entry -> ActivityDetail(entry.arguments?.getString("id").orEmpty(), activity) }
+                composable("zones") { ZonesScreen(zones, location, { requestGps("MAP") }, { nav.navigate("account") }) }
                 composable("city") { CityHub(local, cloud, { newCity(it) }, { nav.navigate("city/local") },
                     { nav.navigate("account") }, { nav.navigate("city/shared/$it") }, location, { requestGps("MAP") }) }
                 composable("city/new/plogging") { CityWizard(true, local, cloud, location, { requestGps("MAP") }) { nav.popBackStack() } }
@@ -189,7 +192,8 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
 
 @Composable
 private fun Dashboard(health: ProfileUiState, local: LocalUiState, sessions: List<ActivitySessionEntity>,
-    profile: () -> Unit, activity: () -> Unit, plogging: () -> Unit, report: () -> Unit, detail: (String) -> Unit) {
+    profile: () -> Unit, activity: () -> Unit, plogging: () -> Unit, report: () -> Unit, detail: (String) -> Unit,
+    zones: () -> Unit) {
     val pending = sessions.any { it.endedAt == null }
     Page("¿Qué quieres hacer hoy?", "Tu resumen real y las acciones principales.") {
         SurfaceCard {
@@ -211,6 +215,8 @@ private fun Dashboard(health: ProfileUiState, local: LocalUiState, sessions: Lis
         SectionTitle("Cuida tu ciudad")
         MenuCard(Icons.Default.Eco, "Recoger residuos", "Guarda una foto y marca el lugar", plogging)
         MenuCard(Icons.Default.ReportProblem, "Reportar un problema", "Avisa de basura, baches o iluminación", report)
+        SectionTitle("Compite esta semana")
+        MenuCard(Icons.Default.EmojiEvents, "Zonas y ranking", "Acumula metros por celda caminando o corriendo", zones)
         if (health.profile == null) {
             SectionTitle("Tus datos de salud")
             MenuCard(Icons.Default.FavoriteBorder, "Completa tus medidas", "Son privadas y solo se guardan en este teléfono", profile)
