@@ -1,5 +1,28 @@
 # PaceFit AI — Registro de verificación
 
+## Implementación local PF-014 (zonas) — 30/11/2026
+
+- Se añadió la migración preparada `supabase/migrations/202611300001_zones.sql`:
+  `zone_scores`, registro privado idempotente, `add_zone_meters`, vistas de propietario/ranking
+  y RLS. **No se ha aplicado al proyecto Supabase** ni se ha desplegado Edge Function alguna.
+- Room sube a esquema 4 con `pending_zone_meters` y `MIGRATION_3_4`. `ZonePolicy` divide
+  cada tramo en celdas de 0,001°, pasos de 50 m y llamadas de como máximo 500 m; los
+  identificadores son deterministas por sesión/puntos para que un reintento no sume dos veces.
+  Los segmentos `ACTIVE` alimentan la cola; los vehículos/desconocidos quedan excluidos.
+- La cola se envía al abrir **Zonas**, con reintento que conserva los tramos ante falta de red,
+  401/403, 408, 429 o 5xx, y los elimina tras éxito o rechazo definitivo. La pantalla muestra
+  mapa de propietarios, pendientes y ranking semanal; sin sesión no envía nada.
+- Verificación ejecutada: `assembleDebug`, `testDebugUnitTest`, `lintDebug` y
+  `assembleDebugAndroidTest` terminaron en **BUILD SUCCESSFUL**.
+  **49 unitarias, 0 fallos/omisiones** (las 44 anteriores y 5 nuevas de `ZonePolicyTest`).
+  **Lint: 0 errores y 18 advertencias.** El APK de pruebas incluye tres casos nuevos
+  `ZoneStorageTest`, pero **no se ejecutaron**: no se seleccionó un emulador desechable.
+- Límites explícitos: no hay evidencia de dos corredores, cambio de semana real, empates
+  adversariales ni RLS en PostgreSQL. La migración puede tener errores de sintaxis hasta
+  ejecutarse en el backend local/cloud. No se marca PF-014 como Done ni se acredita aceptación
+  física. Los informes quedan en `app/build/test-results/testDebugUnitTest/` y
+  `app/build/reports/lint-results-debug.html`.
+
 ## Revisión UX `0.3.0-beta.3` — 28–29/11/2026
 
 - Cambios nativos de distribución, no de esquema: Inicio por tareas; Actividad y Ciudad

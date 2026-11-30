@@ -55,7 +55,7 @@ la recepción real de correo y el ensayo de respaldo, sin cerrar los pendientes 
   La ilustración de corazón sigue siendo un componente decorativo, no una medición ni la tarea principal de Inicio.
 - [x] Cuenta, ajustes, privacidad y visor SQLite como pantallas secundarias.
 - [x] Crear, consultar, editar y eliminar el perfil de salud local.
-- [x] SQLite persistente mediante Room, con nueve tablas y migraciones 1 → 2 → 3.
+- [x] SQLite persistente mediante Room, con diez tablas y migraciones 1 → 2 → 3 → 4.
 - [x] Visor dentro de la app para consultar tablas, columnas, recuentos y filas.
 - [x] Directorios privados para fotografías, con nombres UUID y JPEG sin EXIF de origen.
 - [x] Borrado local con recuperación de operaciones interrumpidas.

@@ -7,6 +7,7 @@ El **25/11/2026**, con autorización del propietario, se creó y desplegó **Pac
 - API: <https://ymfypllkcrqwfwihqzpf.supabase.co>.
 - Panel: <https://supabase.com/dashboard/project/ymfypllkcrqwfwihqzpf>.
 - Cuatro migraciones y cuatro Edge Functions desplegadas; bucket `city-photos` privado y cron de retención activo.
+  El 30/11/2026 se preparó `202611300001_zones.sql` para PF-014 en el repositorio, **sin aplicarla** todavía al proyecto.
 - 27 comprobaciones reales por HTTPS aprobadas con tres cuentas desechables propias.
 - Confirmación por correo **activada**, mínimo 10 caracteres. SMTP Gmail guardado;
   recepción real, OTP público, renovación/cierre y limpieza de cuenta aprobados con el asistente

@@ -33,9 +33,10 @@ No se necesitan permisos de almacenamiento ni `MANAGE_EXTERNAL_STORAGE`.
 Cerrar/reabrir la app o reiniciar el teléfono no borra estos archivos.
 Desinstalar, borrar datos desde Android o confirmar el borrado en la app sí elimina los datos locales.
 No hay sincronización de salud ni rutas. Solo los registros urbanos publicados expresamente
-tienen una copia remota; borrar su copia local no borra la publicación.
+y los metros de zona agregados por celda tienen una copia remota; borrar su copia local no borra
+la publicación ni los metros ya acreditados.
 
-## Nueve tablas del esquema 3
+## Diez tablas del esquema 4
 
 | Tabla | Contenido |
 |---|---|
@@ -48,11 +49,12 @@ tienen una copia remota; borrar su copia local no borra la publicación.
 | `route_points` | Puntos de ruta: fecha, coordenadas, precisión, velocidad, altitud/barómetro opcionales; FK a sesión. |
 | `session_segments` | Vincula las ventanas clasificadas con su sesión; FK a segmento/sesión. |
 | `city_publications` | Asociación del registro local con su publicación/propietario remoto, sin duplicar puntos. |
+| `pending_zone_meters` | Tramos de zona aún no confirmados por el servidor: identificador idempotente, coordenada aproximada, metros, fecha y reintentos. |
 
 `app/schemas/com.pacefit.ai.data.HealthDatabase/1.json` conserva el esquema inicial.
 `2.json` conserva la entrega local. `3.json` incorpora sesiones/rutas/publicaciones.
-`MIGRATION_1_2` y `MIGRATION_2_3` crean tablas sin borrar los registros existentes;
-no hay migración destructiva.
+`4.json` añade la cola de zonas. `MIGRATION_1_2`, `MIGRATION_2_3` y `MIGRATION_3_4`
+crean tablas sin borrar los registros existentes; no hay migración destructiva.
 
 ## Consultar desde el teléfono
 
@@ -81,7 +83,11 @@ SELECT id, state, durationMillis FROM activity_sessions ORDER BY startedAt DESC;
 SELECT * FROM route_points WHERE sessionId = 'ID_DE_SESION' ORDER BY timeMillis, id;
 SELECT * FROM session_segments WHERE sessionId = 'ID_DE_SESION';
 SELECT localId, remoteId, kind FROM city_publications;
+SELECT requestId, latitude, longitude, meters, attempts FROM pending_zone_meters;
 ```
+
+`pending_zone_meters` no guarda el identificador de sesión ni la ruta: solo el tramo agregado
+que se enviará por HTTPS. El servidor calcula la celda, la semana y el propietario.
 
 **Device Explorer** permite ver `data/data/com.pacefit.ai/files/pacefit/photos/` en la APK debug.
 Un gestor de archivos común no puede abrir los directorios privados: es deliberado.
@@ -99,7 +105,7 @@ y evita compartir información real de salud o coordenadas.
   para IA se eliminan al terminar y se limpian al iniciar tras una interrupción.
 - Un nombre UUID evita reutilizar nombres originales y rutas arbitrarias. La tabla guarda solo el nombre.
 - Si falla la inserción, se elimina la nueva copia. Al iniciar se eliminan fotos privadas sin referencias.
-- El borrado completo crea primero `erase.pending`, elimina las copias privadas y borra las nueve tablas
+- El borrado completo crea primero `erase.pending`, elimina las copias privadas y borra las diez tablas
   en una transacción SQLite. Si se interrumpe, se reintenta antes de acceder al almacenamiento.
 - El borrado excluye originales del selector y archivos ajenos. No promete eliminación forense
   de bloques flash, WAL o respaldos previos externos.

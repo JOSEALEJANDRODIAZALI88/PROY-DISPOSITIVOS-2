@@ -49,10 +49,13 @@ El **25/11/2026** también se creó y desplegó el proyecto exclusivo **PaceFit 
 **plan Free**, región São Paulo, sin modificar los otros proyectos del usuario.
 Sus cuatro migraciones y cuatro Edge Functions ya están desplegadas; **27 comprobaciones HTTPS
 contra el servidor cloud aprobaron**, con cuentas desechables propias.
+La migración de zonas PF-014 está preparada en el repositorio, sin aplicar aún al proyecto cloud.
 La integración anterior se probó contra ese servidor desde Android 8 y 15.
-La revisión UX actual recompiló correctamente: 44 unitarias y Lint sin errores
-(19 advertencias). Las 28 instrumentadas aprobaron en cada API 26 y 35 sobre el mismo APK,
-con borrado real de la cuenta de prueba verificado en el servidor.
+La revisión UX beta3 recompiló con 44 unitarias y Lint sin errores (19 advertencias);
+sus 28 instrumentadas aprobaron en cada API 26 y 35 sobre el mismo APK, con borrado real
+de la cuenta de prueba verificado en el servidor. La implementación local de PF-014 añade
+5 unitarias de política de zonas (49 en total) y 3 instrumentadas de cola, compiladas pero
+todavía sin ejecutar; no se acredita aún la aceptación de zonas.
 La URL y clave pública están configuradas localmente, nunca la clave de servidor.
 El **27/11/2026** se conectaron la clave y el modelo Gemini privadamente al servidor;
 su presencia se verificó sin mostrar valores.
@@ -123,7 +126,7 @@ Docker Desktop y Node/npm necesarios solo para el backend local.
 
 ## SQLite, directorios y pruebas Android
 
-**Perfil → Ajustes → Avanzado → Ver tablas SQLite y directorios** muestra nueve tablas,
+**Perfil → Ajustes → Avanzado → Ver tablas SQLite y directorios** muestra diez tablas,
 columnas, recuentos y hasta 50 filas por consulta.
 También: Android Studio → App Inspection → Database Inspector.
 Esquema, rutas, migraciones y consultas: [`docs/SQLITE.md`](docs/SQLITE.md).
