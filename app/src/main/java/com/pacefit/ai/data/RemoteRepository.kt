@@ -33,6 +33,14 @@ data class PhotoSuggestion(val label: String, val reason: String, val unsafe: Bo
 data class ZoneCell(val cellId: String, val week: String, val ownerId: String, val meters: Double, val disputed: Boolean)
 data class ZoneRank(val userId: String, val week: String, val meters: Double, val cells: Int)
 data class ZoneProgress(val cellId: String, val meters: Double)
+data class NearbyRunner(val userId: String, val displayName: String, val distanceMeters: Double,
+    val latitude: Double, val longitude: Double)
+data class SocialRequest(val direction: String, val userId: String, val displayName: String,
+    val status: String, val createdAt: String)
+data class SocialMatch(val id: String, val userId: String, val displayName: String, val createdAt: String)
+data class BlockedUser(val userId: String, val displayName: String)
+data class FollowResult(val status: String, val matchId: String?)
+data class ChatMessage(val id: String, val senderId: String, val body: String, val createdAt: String)
 class RemoteError(message: String, val status: Int = 0) : Exception(message)
 
 /** Tokens are encrypted with a non-exportable Android Keystore key, never prefs/plaintext/backup. */
@@ -191,6 +199,88 @@ class RemoteRepository(context: Context, private val database: HealthDatabase, p
         require(userId.matches(Regex("[0-9a-f-]{36}")))
         val data = JSONArray(authorized("/rest/v1/social_profiles?select=display_name&user_id=eq.$userId&limit=1"))
         return if (data.length() == 0) null else data.getJSONObject(0).getString("display_name")
+    }
+    suspend fun publishRunnerPosition(latitude: Double, longitude: Double): Pair<Double, Double> {
+        require(latitude.isFinite() && latitude in -90.0..90.0 &&
+            longitude.isFinite() && longitude in -180.0..180.0) { "Ubicacion no valida." }
+        val data = JSONArray(authorized("/rest/v1/rpc/publish_runner_position", "POST",
+            json(JSONObject().put("p_latitude", latitude).put("p_longitude", longitude))))
+        val row = data.getJSONObject(0)
+        return row.getDouble("latitude") to row.getDouble("longitude")
+    }
+    suspend fun clearRunnerPosition() {
+        authorized("/rest/v1/rpc/clear_runner_position", "POST", json(JSONObject()))
+    }
+    suspend fun nearbyRunners(latitude: Double, longitude: Double): List<NearbyRunner> {
+        require(latitude.isFinite() && latitude in -90.0..90.0 &&
+            longitude.isFinite() && longitude in -180.0..180.0) { "Ubicacion no valida." }
+        val data = JSONArray(authorized("/rest/v1/rpc/nearby_runners", "POST",
+            json(JSONObject().put("p_latitude", latitude).put("p_longitude", longitude))))
+        return (0 until data.length()).map { index ->
+            val row = data.getJSONObject(index)
+            NearbyRunner(row.getString("user_id"), row.getString("display_name"),
+                row.getDouble("distance_m"), row.getDouble("latitude"), row.getDouble("longitude"))
+        }
+    }
+    suspend fun socialRequests(): List<SocialRequest> {
+        val data = JSONArray(authorized("/rest/v1/rpc/social_requests", "POST", json(JSONObject())))
+        return (0 until data.length()).map { index ->
+            val row = data.getJSONObject(index)
+            SocialRequest(row.getString("direction"), row.getString("user_id"), row.getString("display_name"),
+                row.getString("status"), row.getString("created_at"))
+        }
+    }
+    suspend fun socialMatches(): List<SocialMatch> {
+        val data = JSONArray(authorized("/rest/v1/rpc/my_matches", "POST", json(JSONObject())))
+        return (0 until data.length()).map { index ->
+            val row = data.getJSONObject(index)
+            SocialMatch(row.getString("match_id"), row.getString("user_id"), row.getString("display_name"),
+                row.getString("created_at"))
+        }
+    }
+    suspend fun blockedUsers(): List<BlockedUser> {
+        val data = JSONArray(authorized("/rest/v1/rpc/blocked_users", "POST", json(JSONObject())))
+        return (0 until data.length()).map { index ->
+            val row = data.getJSONObject(index)
+            BlockedUser(row.getString("user_id"), row.optString("display_name", "Usuario bloqueado"))
+        }
+    }
+    suspend fun follow(userId: String): FollowResult {
+        require(userId.matches(Regex("[0-9a-f-]{36}")))
+        val row = JSONArray(authorized("/rest/v1/rpc/follow_user", "POST",
+            json(JSONObject().put("p_target", userId)))).getJSONObject(0)
+        return FollowResult(row.getString("status"), if (row.isNull("match_id")) null else row.getString("match_id"))
+    }
+    suspend fun respondFollow(userId: String, accept: Boolean) {
+        require(userId.matches(Regex("[0-9a-f-]{36}")))
+        authorized("/rest/v1/rpc/respond_follow", "POST",
+            json(JSONObject().put("p_from", userId).put("p_accept", accept)))
+    }
+    suspend fun blockUser(userId: String) {
+        require(userId.matches(Regex("[0-9a-f-]{36}")))
+        authorized("/rest/v1/rpc/block_user", "POST", json(JSONObject().put("p_target", userId)))
+    }
+    suspend fun unblockUser(userId: String) {
+        require(userId.matches(Regex("[0-9a-f-]{36}")))
+        authorized("/rest/v1/rpc/unblock_user", "POST", json(JSONObject().put("p_target", userId)))
+    }
+    suspend fun messages(matchId: String): List<ChatMessage> {
+        require(matchId.matches(Regex("[0-9a-f-]{36}")))
+        val data = JSONArray(authorized("/rest/v1/messages?match_id=eq.$matchId" +
+            "&select=id,sender_id,body,created_at&order=created_at.asc,id.asc&limit=200"))
+        return (0 until data.length()).map { index ->
+            val row = data.getJSONObject(index)
+            ChatMessage(row.getString("id"), row.getString("sender_id"), row.getString("body"),
+                row.getString("created_at"))
+        }
+    }
+    suspend fun sendMessage(matchId: String, body: String): ChatMessage {
+        require(matchId.matches(Regex("[0-9a-f-]{36}")))
+        require(body.trim().length in 1..500) { "El mensaje debe tener de 1 a 500 caracteres." }
+        val row = JSONArray(authorized("/rest/v1/rpc/send_message", "POST",
+            json(JSONObject().put("p_match_id", matchId).put("p_body", body.trim())))).getJSONObject(0)
+        return ChatMessage(row.getString("id"), session.value?.userId.orEmpty(), body.trim(),
+            row.getString("created_at"))
     }
     suspend fun logout() {
         // Require the real server logout to succeed; don't falsely claim refresh tokens were revoked offline.

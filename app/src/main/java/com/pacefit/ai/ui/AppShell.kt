@@ -35,13 +35,14 @@ import java.util.Locale
 
 private data class MainTab(val route: String, val label: String, val icon: ImageVector)
 private val tabs = listOf(MainTab("home", "Inicio", Icons.Default.Home),
-    MainTab("activity", "Actividad", Icons.AutoMirrored.Filled.DirectionsRun), MainTab("city", "Ciudad", Icons.Default.LocationCity),
+    MainTab("activity", "Actividad", Icons.AutoMirrored.Filled.DirectionsRun),
+    MainTab("social", "Social", Icons.Default.Groups), MainTab("city", "Ciudad", Icons.Default.LocationCity),
     MainTab("profile", "Perfil", Icons.Default.Person))
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: ActivityViewModel, cloud: CloudViewModel,
-    location: MapLocationViewModel, zones: ZoneViewModel) {
+    location: MapLocationViewModel, zones: ZoneViewModel, social: SocialViewModel) {
     val health by profile.state.collectAsStateWithLifecycle()
     val storage by local.state.collectAsStateWithLifecycle()
     val remote by cloud.state.collectAsStateWithLifecycle()
@@ -160,6 +161,7 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                 composable("activity/history") { ActivityHistory(activity) { nav.navigate("activity/$it") } }
                 composable("activity/{id}") { entry -> ActivityDetail(entry.arguments?.getString("id").orEmpty(), activity) }
                 composable("zones") { ZonesScreen(zones, location, { requestGps("MAP") }, { nav.navigate("account") }) }
+                composable("social") { SocialScreen(social, location, { requestGps("MAP") }, { nav.navigate("account") }) }
                 composable("city") { CityHub(local, cloud, { newCity(it) }, { nav.navigate("city/local") },
                     { nav.navigate("account") }, { nav.navigate("city/shared/$it") }, location, { requestGps("MAP") }) }
                 composable("city/new/plogging") { CityWizard(true, local, cloud, location, { requestGps("MAP") }) { nav.popBackStack() } }

@@ -33,7 +33,7 @@ La numeración PF es operativa y no sustituye los IDs RF/B/T del informe.
   No se amplía el backlog ni se cierran
   pruebas físicas, fotografías Gemini o recuperación integral. Véase `docs/UX.md`.
 - Estados: Backlog → To Do → Análisis → Desarrollo → Testing → Despliegue → Done.
-- Límites: To Do 5; Análisis 2; Desarrollo 3; Testing 2; Despliegue 1. WIP activo máximo 8.
+- Límites: To Do 5; Análisis 2; Desarrollo 4; Testing 2; Despliegue 1. WIP activo máximo 8.
 - No mover a Done sin criterios verificados y evidencia. Una prueba escrita no equivale a una prueba ejecutada.
 - Una tarjeta activa por responsable; dividir tareas grandes antes de iniciarlas.
 - Los responsables humanos y las fechas se acuerdan con el equipo; no se inventan asignaciones ni reuniones.
@@ -54,7 +54,7 @@ La numeración PF es operativa y no sustituye los IDs RF/B/T del informe.
 | PF-010 | Cuenta y perfil social | RF16; B20 parcial | PF-001 | Auth/OTP Android y recepción real de correo en escritorio probados; aceptación en teléfono pendiente |
 | PF-011 | Seguridad remota y borrado de cuenta | RF16; B20; anexo B | PF-010 | SQL/RLS/Storage/cascada y respaldo de aplicación probado; recuperación integral/operación pendientes |
 | PF-012 | Gateway de IA y asesor semanal | RF08; B07 | PF-005/010/011 | Solo tarea photo/cuota para PF-015; inferencia real pendiente, resto Backlog |
-| PF-013 | Corredores, solicitudes, chat y bloqueo | RF13; B17 | PF-003/010/011/012 | Backlog |
+| PF-013 | Corredores, solicitudes, chat y bloqueo | RF13; B17 | PF-003/010/011/012 | Implementación local compilada; migración cloud, dispositivos y aceptación física pendientes |
 | PF-014 | Zonas y competencia semanal | RF12; B16 | PF-003/010/011 | Implementación local compilada; migración cloud, dos corredores y pruebas adversariales pendientes |
 | PF-015 | Plogging y reportes urbanos | RF14; B18 | PF-010/011/012 | Flujo guiado implementado y backend cloud probado; Gemini/fotos reales pendientes |
 | PF-016 | Reporte PDF sin internet | RF11; B09 | PF-003/005/008 | Backlog |
@@ -278,6 +278,12 @@ Seguir, aceptar, ignorar sin avisar al remitente; match y chat solo para partici
 Moderación efectiva en servidor, no evadible llamando directamente a la tabla.
 Bloquear elimina match/mensajes y oculta ambas ubicaciones.
 **Evidencia:** dos dispositivos; pruebas de RLS, chat, ignorar, moderación y bloqueo.
+
+Implementación local el 30/11/2026: migración `202611300002_social.sql`, RLS y RPCs de
+presencia, follows, matches, bloqueo y chat; 61 pruebas pgTAP y 116 totales aprobadas.
+Android integra pestaña Social, ViewModel, preferencia opt-in y publicación durante actividad.
+Chat con moderación determinista server-side; falta la tarea IA `moderate` y la migración cloud.
+No se marca Done sin dos dispositivos, RLS cloud y aceptación física.
 
 ## PF-014 — Zonas
 

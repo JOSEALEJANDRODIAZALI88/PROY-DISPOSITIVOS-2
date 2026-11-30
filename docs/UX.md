@@ -1,5 +1,20 @@
 # PaceFit — Organización por tareas
 
+## Integración PF-013 — quinta entrada Social
+
+La comunidad añade una pestaña **Social** entre Actividad y Ciudad. La revisión
+`0.3.0-beta.3` describe cuatro apartados porque es histórica; la barra actual tiene cinco.
+La pantalla conserva la tarea dominante: elegir visibilidad, buscar corredores cercanos,
+gestionar solicitudes/matches y conversar.
+
+- La presencia es opt-in y solo se publica durante una actividad. La interfaz explica que no
+  se comparten salud, rutas, fotos ni coordenadas exactas.
+- Los bloqueos se confirman en un diálogo y eliminan match, mensajes y visibilidad de ambos.
+- El chat muestra solo a los participantes, limita el texto a 500 caracteres y advierte que la
+  moderación determinista del servidor bloquea enlaces, correos y teléfonos.
+- La pantalla no se ha validado en dispositivo ni con dos cuentas; no se acredita aceptación
+  física. Los detalles de verificación están en [VERIFICACION.md](VERIFICACION.md).
+
 ## Edición `0.3.0-beta.3` — revisión de distribución
 
 La primera versión de esta edición todavía se veía confusa: el mapa compartía espacio con

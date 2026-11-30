@@ -27,7 +27,8 @@ class ZoneStorageTest {
 
     private fun open() {
         database = Room.databaseBuilder(context, HealthDatabase::class.java, name)
-            .addMigrations(HealthDatabase.MIGRATION_1_2, HealthDatabase.MIGRATION_2_3, HealthDatabase.MIGRATION_3_4)
+            .addMigrations(HealthDatabase.MIGRATION_1_2, HealthDatabase.MIGRATION_2_3,
+                HealthDatabase.MIGRATION_3_4, HealthDatabase.MIGRATION_4_5)
             .build()
         local = LocalRepository(database, PrivatePhotoStore(context, root), context.getDatabasePath(name))
         activity = ActivityRepository(database, local)

@@ -1,5 +1,31 @@
 # PaceFit AI — Registro de verificación
 
+## Implementación local PF-013 (comunidad) — 30/11/2026
+
+- Se añadió `supabase/migrations/202611300002_social.sql` con `runner_live`, `blocks`,
+  `follows`, `matches` y `messages`; RLS habilitado, escrituras directas revocadas y RPCs
+  `publish_runner_position`, `clear_runner_position`, `nearby_runners`, `follow_user`,
+  `respond_follow`, `social_requests`, `my_matches`, `blocked_users`, `block_user`,
+  `unblock_user` y `send_message`.
+- La presencia es opt-in y solo se publica durante una actividad; el servidor redondea a tres
+  decimales, vence a los 60 s, limita a 1500 m y excluye bloqueados. Los follows usan
+  `PENDING`/`ACCEPTED`/`IGNORED`; los mutuos crean un match canónico. Bloquear elimina follows,
+  match, mensajes y presencia de ambos; desbloquear no restaura el match.
+- El chat tiene moderación determinista en servidor: rechaza URLs, correos, teléfonos y
+  caracteres de control. No se implementó la tarea IA `moderate`; esa dependencia sigue abierta.
+- `supabase/tests/social.test.sql` añade 61 pruebas pgTAP. `supabase db reset` aplicó las seis
+  migraciones y `supabase test db` terminó **PASS: 3 archivos, 116 pruebas** (`security` 34,
+  `social` 61, `zones` 21).
+- Android integra `SocialViewModel`, `SocialScreen`, la pestaña **Social** y las RPCs sociales.
+  Room sube a esquema 5 con `local_settings.sharePresence` y `MIGRATION_4_5`. El servicio publica
+  presencia cada ≥15 s durante una actividad y la limpia al pausar, finalizar o interrumpir.
+- Verificación ejecutada: `assembleDebug`, `testDebugUnitTest`, `lintDebug` y
+  `assembleDebugAndroidTest` terminaron en **BUILD SUCCESSFUL**.
+  **49 unitarias, 0 fallos/omisiones.** **Lint: 0 errores y 18 advertencias.**
+  El APK de pruebas se compiló, pero **no se ejecutó**: no hubo emulador/dispositivo operativo.
+- Límites explícitos: la migración no está aplicada al Supabase corporativo; no hay evidencia de
+  dos dispositivos, RLS cloud, aceptación física ni chat con IA. No se marca PF-013 como Done.
+
 ## Implementación local PF-014 (zonas) — 30/11/2026
 
 - Se añadió la migración preparada `supabase/migrations/202611300001_zones.sql`:

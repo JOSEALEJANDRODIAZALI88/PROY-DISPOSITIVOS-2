@@ -16,7 +16,8 @@ open class PaceFitApplication : Application() {
     open val dataRoot get() = java.io.File(filesDir, "pacefit")
     val database: HealthDatabase by lazy {
         Room.databaseBuilder(this, HealthDatabase::class.java, databaseName)
-            .addMigrations(HealthDatabase.MIGRATION_1_2, HealthDatabase.MIGRATION_2_3, HealthDatabase.MIGRATION_3_4)
+            .addMigrations(HealthDatabase.MIGRATION_1_2, HealthDatabase.MIGRATION_2_3,
+                HealthDatabase.MIGRATION_3_4, HealthDatabase.MIGRATION_4_5)
             .build()
     }
     val healthRepository: HealthRepository by lazy {
@@ -30,6 +31,16 @@ open class PaceFitApplication : Application() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     internal fun recordInterruption(id: String, extraMillis: Long) {
         scope.launch { runCatching { activityRepository.change(id, "INTERRUPTED", extraMillis) } }
+    }
+    internal fun publishPresence(latitude: Double, longitude: Double) {
+        scope.launch {
+            runCatching {
+                if (localRepository.presenceEnabled()) remoteRepository.publishRunnerPosition(latitude, longitude)
+            }
+        }
+    }
+    internal fun clearPresence() {
+        scope.launch { runCatching { remoteRepository.clearRunnerPosition() } }
     }
     lateinit var initialization: Job
         private set

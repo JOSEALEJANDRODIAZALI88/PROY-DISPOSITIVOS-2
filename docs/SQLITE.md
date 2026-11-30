@@ -36,7 +36,7 @@ No hay sincronización de salud ni rutas. Solo los registros urbanos publicados 
 y los metros de zona agregados por celda tienen una copia remota; borrar su copia local no borra
 la publicación ni los metros ya acreditados.
 
-## Diez tablas del esquema 4
+## Diez tablas del esquema 5
 
 | Tabla | Contenido |
 |---|---|
@@ -44,7 +44,7 @@ la publicación ni los metros ya acreditados.
 | `transport_segments` | Ventanas GPS, metros estimados, velocidad media, pasos opcionales, actividad indicada, clasificación y elegibilidad deportiva. |
 | `plogging_entries` | Cantidad confirmada, puntos locales, coordenadas, nombre de foto y fecha. |
 | `urban_reports` | Categoría confirmada, descripción opcional, coordenadas, foto, resuelto y fecha. |
-| `local_settings` | Ventana del detector (15–120 s), clave 1; por defecto 30 s. |
+| `local_settings` | Ventana del detector (15–120 s) y opt-in de presencia social, clave 1; por defecto 30 s y sin compartir. |
 | `activity_sessions` | Inicio, fin, estado y tiempo activo acumulado; solo una sesión abierta. |
 | `route_points` | Puntos de ruta: fecha, coordenadas, precisión, velocidad, altitud/barómetro opcionales; FK a sesión. |
 | `session_segments` | Vincula las ventanas clasificadas con su sesión; FK a segmento/sesión. |
@@ -53,8 +53,9 @@ la publicación ni los metros ya acreditados.
 
 `app/schemas/com.pacefit.ai.data.HealthDatabase/1.json` conserva el esquema inicial.
 `2.json` conserva la entrega local. `3.json` incorpora sesiones/rutas/publicaciones.
-`4.json` añade la cola de zonas. `MIGRATION_1_2`, `MIGRATION_2_3` y `MIGRATION_3_4`
-crean tablas sin borrar los registros existentes; no hay migración destructiva.
+`4.json` añade la cola de zonas. `5.json` añade `sharePresence`. `MIGRATION_1_2`,
+`MIGRATION_2_3`, `MIGRATION_3_4` y `MIGRATION_4_5` conservan los registros existentes;
+no hay migración destructiva.
 
 ## Consultar desde el teléfono
 

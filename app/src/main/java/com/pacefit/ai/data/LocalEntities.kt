@@ -49,6 +49,7 @@ data class UrbanReportEntity(
 data class LocalSettingsEntity(
     @PrimaryKey val id: Int = 1,
     val detectionWindowSeconds: Int = 30,
+    val sharePresence: Boolean = false,
 )
 
 @Entity(tableName = "pending_zone_meters")

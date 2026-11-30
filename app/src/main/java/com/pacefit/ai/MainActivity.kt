@@ -14,6 +14,7 @@ import com.pacefit.ai.ui.ActivityViewModel
 import com.pacefit.ai.ui.CloudViewModel
 import com.pacefit.ai.ui.MapLocationViewModel
 import com.pacefit.ai.ui.ZoneViewModel
+import com.pacefit.ai.ui.SocialViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -30,7 +31,8 @@ class MainActivity : ComponentActivity() {
             val cloud: CloudViewModel = viewModel()
             val location: MapLocationViewModel = viewModel()
             val zones: ZoneViewModel = viewModel()
-            PaceFitRoot(profile, local, activity, cloud, location, zones)
+            val social: SocialViewModel = viewModel()
+            PaceFitRoot(profile, local, activity, cloud, location, zones, social)
         }
     }
 }

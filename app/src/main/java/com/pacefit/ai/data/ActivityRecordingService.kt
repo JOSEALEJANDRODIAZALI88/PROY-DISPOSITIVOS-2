@@ -44,6 +44,7 @@ class ActivityRecordingService : Service() {
     private var monitor: ForegroundMovementMonitor? = null
     private var hint = ActivityHint.UNKNOWN
     private var lastTick = 0L
+    private var lastPresenceAt = 0L
     private var ticker: Job? = null
 
     override fun onCreate() {
@@ -90,6 +91,7 @@ class ActivityRecordingService : Service() {
                             else app.activityRepository.unfinished()?.let { app.activityRepository.change(it.id, "ACTIVE") }
                         val current = requireNotNull(session)
                         lastTick = SystemClock.elapsedRealtime()
+                        lastPresenceAt = 0L
                         monitor = ForegroundMovementMonitor(this, app.localRepository.windowSeconds(), { hint },
                             onReading = { speed, _ -> ActivityRecording.mutable.update { it.copy(speedKmh = speed) } },
                             onSegment = { value -> commands.trySend { app.activityRepository.segment(current.id, value) } },
@@ -101,6 +103,11 @@ class ActivityRecordingService : Service() {
                                         accuracy = location.accuracy.toDouble(), speedKmh = speed,
                                         altitudeMeters = if (location.hasAltitude()) location.altitude else null,
                                         pressureHpa = pressure), 0)
+                                }
+                                val now = SystemClock.elapsedRealtime()
+                                if (now - lastPresenceAt >= 15_000) {
+                                    lastPresenceAt = now
+                                    app.publishPresence(location.latitude, location.longitude)
                                 }
                             })
                         ActivityRecording.mutable.value = RecordingState(current.id, true, status = "Esperando GPS preciso…")
@@ -119,6 +126,7 @@ class ActivityRecordingService : Service() {
                     val wasRunning = monitor != null
                     monitor?.stop(); monitor = null; ticker?.cancel()
                     if (wasRunning) persistTime("PAUSED")
+                    app.clearPresence()
                     ActivityRecording.mutable.update { it.copy(running = false, speedKmh = null, status = "En pausa") }
                     notify("En pausa · continúa desde la app")
                 }
@@ -130,6 +138,7 @@ class ActivityRecordingService : Service() {
                         session = app.activityRepository.change(it.id, "FINISHED", if (wasRunning) elapsed() else 0)
                         runCatching { app.activityRepository.creditZones(it.id) }
                     }
+                    app.clearPresence()
                     ActivityRecording.mutable.value = RecordingState(status = "Actividad guardada")
                     stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
                 }
@@ -166,6 +175,7 @@ class ActivityRecordingService : Service() {
         if (ActivityRecording.state.value.running) {
             ActivityRecording.mutable.update { it.copy(running = false, speedKmh = null, status = "Actividad interrumpida; continúa desde la app.") }
             session?.let { app.recordInterruption(it.id, elapsed()) }
+            app.clearPresence()
         }
         scope.cancel()
         super.onDestroy()

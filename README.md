@@ -1,11 +1,11 @@
 # PaceFit AI
 
-Android en español · **0.3.0-beta.3** · rama `integrante-4-diaz`.
+Android en español · **0.3.0-beta.3 + PF-013 local** · rama `integrante-1-ronald`.
 Fuente: [`recursos/PaceFit_AI_informe_final_Kanban.docx`](recursos/PaceFit_AI_informe_final_Kanban.docx).
 
 Resumen de lo implementado, pruebas aprobadas y pendientes: **[ESTADO_ENTREGA.md](ESTADO_ENTREGA.md)**.
 
-## Una interfaz, cuatro espacios
+## Una interfaz, cinco espacios
 
 La revisión UX beta3 prioriza tareas: mapa visible antes de grabar, **Mi ubicación** con
 precisión real, controles de grabación separados del historial, registro de lugares
@@ -20,9 +20,17 @@ el punto de ubicación, fuente al 200 % y avisos de permisos, GPS desactivado y 
 Esto no sustituye la aceptación en teléfonos ni una prueba de usabilidad con personas.
 Los resultados beta2 de abajo son históricos.
 
+La integración local PF-013 añade la quinta entrada **Social** entre Actividad y Ciudad:
+presencia opt-in solo durante actividad, corredores a 1500 m con coordenadas redondeadas,
+solicitudes, matches, bloqueo bidireccional y chat con moderación determinista en servidor.
+La migración `202611300002_social.sql` y 61 pruebas pgTAP están validadas en Supabase local;
+la migración cloud, dos dispositivos y la aceptación física siguen pendientes. No se marca
+PF-013 como Done. La compilación actual aprobó 49 unitarias, Lint sin errores y el APK de
+pruebas; las instrumentadas no se ejecutaron por falta de emulador.
+
 La edición visual sigue el kit local `recursos/estetica`: fondo burdeos oscuro, coral,
 tarjetas con degradado, controles redondeados e ilustración nativa decorativa.
-Se mantienen las cuatro secciones reales; las 36 vistas y métricas ficticias del prototipo
+Se mantienen las cinco secciones reales; las 36 vistas y métricas ficticias del prototipo
 no se presentan como funcionalidades. Detalle: [`docs/ESTETICA.md`](docs/ESTETICA.md).
 
 - **Inicio:** resumen de tus registros reales, actividad reciente y accesos directos.
@@ -31,6 +39,9 @@ no se presentan como funcionalidades. Detalle: [`docs/ESTETICA.md`](docs/ESTETIC
   Los segmentos vehículo/no determinado se conservan y no suman metros deportivos.
   El detector combina velocidad, pasos disponibles y actividad indicada por el usuario; no equivale
   a reconocimiento automático validado en campo.
+- **Social:** comunidad opt-in con presencia aproximada solo durante actividad. Permite seguir,
+  aceptar/ignorar solicitudes, crear matches mutuos, bloquear y conversar con moderación en servidor.
+  No comparte salud, rutas ni coordenadas exactas.
 - **Ciudad:** mapa compartido autenticado y registros privados separados. Alta guiada:
   foto con vista previa → clasificación manual/IA corregible → ubicación → consentimiento.
   Publicación explícita, fotos privadas sin EXIF y puntos recalculados por el servidor.
@@ -39,7 +50,7 @@ no se presentan como funcionalidades. Detalle: [`docs/ESTETICA.md`](docs/ESTETIC
 
 Los formularios de plogging e incidencias no comparten borradores. Los historiales muestran
 resultados progresivamente sin truncar los totales a las primeras 50/200 filas.
-Se mantienen los datos existentes mediante migraciones Room 1→2→3, sin reiniciar la base.
+Se mantienen los datos existentes mediante migraciones Room 1→2→3→4→5, sin reiniciar la base.
 
 ## Estado real
 

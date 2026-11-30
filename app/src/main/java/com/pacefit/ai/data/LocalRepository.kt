@@ -40,7 +40,15 @@ class LocalRepository(
 
     suspend fun saveWindow(seconds: Int) = locked {
         require(seconds in 15..120)
-        dao.saveSettings(LocalSettingsEntity(detectionWindowSeconds = seconds))
+        val old = dao.settings() ?: LocalSettingsEntity()
+        dao.saveSettings(old.copy(detectionWindowSeconds = seconds))
+    }
+
+    suspend fun presenceEnabled(): Boolean = locked { dao.settings()?.sharePresence == true }
+
+    suspend fun setPresenceEnabled(enabled: Boolean) = locked {
+        val old = dao.settings() ?: LocalSettingsEntity()
+        dao.saveSettings(old.copy(sharePresence = enabled))
     }
 
     suspend fun saveSegment(segment: DetectedSegment) = locked {
