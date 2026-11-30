@@ -64,7 +64,7 @@ begin
   if found then
     insert into public.zone_scores(cell_id, user_id, week, meters)
       values (v_cell, v_user, v_week, p_meters)
-      on conflict (cell_id, user_id, week) do update
+      on conflict on constraint zone_scores_pkey do update
         set meters = public.zone_scores.meters + excluded.meters, updated_at = now();
   end if;
   select z.meters into v_total from public.zone_scores z
