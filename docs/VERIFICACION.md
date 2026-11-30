@@ -68,7 +68,8 @@
   Los pares de aplicación/informe anteriores permanecen en los subdirectorios históricos
   `cloud-{hash}-api{api}`; un intento fallido no conserva un puntero de éxito antiguo.
 - No se realizan inferencias Gemini ni envíos de correo en esta revisión.
-- La revisión está implementada y verificada localmente, **sin nueva publicación Git**.
+- La revisión está implementada, verificada localmente y **publicada en GitHub** en la rama
+  `integrante-4-diaz` (commit `b3ba594`), sin tocar `main` ni `primera-version`.
   No cierra aceptación física, TalkBack completo, cinco fotos Gemini ni recuperación integral.
 
 Detalles: [UX.md](UX.md).

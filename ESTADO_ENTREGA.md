@@ -11,7 +11,8 @@ Pruebas automatizadas y revisión visual en emuladores aprobadas.
 
 La revisión UX beta3 reorganiza mapa, actividad, historial y perfil; incorpora ubicación
 real con precisión y recenterado, selección del lugar tocando el mapa y SQLite en
-Ajustes → Avanzado. **Comprobada en emuladores; todavía no publicada en GitHub.**
+Ajustes → Avanzado. **Comprobada en emuladores y publicada en GitHub en la rama
+`integrante-4-diaz` (commit `b3ba594`).**
 Las pruebas automatizadas ya corresponden a beta3; la evidencia beta2 se conserva aparte.
 Detalles: [docs/UX.md](docs/UX.md).
 

@@ -7,7 +7,8 @@ etiquetas superpuestas, algunas tarjetas quedaban cortadas por la barra inferior
 con peso flexible dejaba los botones fuera del área visible en pantallas de 411×731 dp.
 Esta revisión corrige esa distribución: cada pantalla tiene una sola tarea dominante y el
 contenido largo se desplaza en lugar de recortarse. Conserva la paleta burdeos/coral, los
-cuatro apartados y la versión `0.3.0-beta.3` (código 5), que sigue sin publicarse.
+cuatro apartados y la versión `0.3.0-beta.3` (código 5), publicada en la rama
+`integrante-4-diaz` (commit `b3ba594`).
 La verificación se registra en [VERIFICACION.md](VERIFICACION.md).
 
 ### Qué cambia en la distribución
