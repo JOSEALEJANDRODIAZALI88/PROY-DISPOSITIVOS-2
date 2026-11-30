@@ -2,9 +2,12 @@ package com.pacefit.ai.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.view.MotionEvent
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +27,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.pacefit.ai.ui.theme.PaceColors
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
@@ -83,6 +87,7 @@ fun PaceFitRoutesMap(
             maxZoomLevel = 19.0
             controller.setZoom(14.5)
             controller.setCenter(GeoPoint(-16.502, -68.126))
+            overlayManager.tilesOverlay.setColorFilter(buildNocturnalTileFilter())
             setOnTouchListener { v, event ->
                 when (event.action) {
                     MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
@@ -128,18 +133,20 @@ fun PaceFitRoutesMap(
         Triple(lines, pins, onMapLongPress != null)
     }
 
+    val mapShape = RoundedCornerShape(21.dp)
+
     AndroidView(
         factory = { mapView },
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .clip(RoundedCornerShape(18.dp)),
+            .clip(mapShape)
+            .border(1.dp, Color(0xFF51343D), mapShape),
         update = { view ->
             if (renderState.lastContentKey != contentKey) {
                 renderState.lastContentKey = contentKey
                 view.overlays.clear()
 
-                // Capa base para detectar pulsación larga sin bloquear pines
                 if (currentOnLongPress != null) {
                     view.overlays.add(eventsOverlay)
                 }
@@ -186,6 +193,19 @@ fun PaceFitRoutesMap(
             }
         },
     )
+}
+
+/** Filtro nocturno cálido para adaptar teselas OSM al tema oscuro PaceFit sin cambiar proveedor. */
+private fun buildNocturnalTileFilter(): ColorMatrixColorFilter {
+    val matrix = ColorMatrix(
+        floatArrayOf(
+            -0.80f, 0f, 0f, 0f, 238f,
+            0f, -0.80f, 0f, 0f, 230f,
+            0f, 0f, -0.80f, 0f, 233f,
+            0f, 0f, 0f, 1f, 0f,
+        ),
+    )
+    return ColorMatrixColorFilter(matrix)
 }
 
 private fun ensureOsmConfigured(context: Context) {
@@ -238,6 +258,6 @@ private fun buildCirclePinDrawable(
         shape = GradientDrawable.OVAL
         setSize(px, px)
         setColor(fillColorArgb)
-        setStroke(strokePx, 0xFF101820.toInt())
+        setStroke(strokePx, PaceColors.Background.toArgb())
     }
 }
