@@ -22,11 +22,14 @@ Los resultados beta2 de abajo son históricos.
 
 La integración local PF-013 añade la quinta entrada **Social** entre Actividad y Ciudad:
 presencia opt-in solo durante actividad, corredores a 1500 m con coordenadas redondeadas,
-solicitudes, matches, bloqueo bidireccional y chat con moderación determinista en servidor.
-La migración `202611300002_social.sql` y 61 pruebas pgTAP están validadas en Supabase local;
-la migración cloud, dos dispositivos y la aceptación física siguen pendientes. No se marca
-PF-013 como Done. La compilación actual aprobó 49 unitarias, Lint sin errores y el APK de
-pruebas; las instrumentadas no se ejecutaron por falta de emulador.
+solicitudes, matches, bloqueo bidireccional y chat con moderación determinista + IA `moderate`
+en servidor. Las migraciones `202611300002_social.sql` y `202611300003_social_ai_moderation.sql`
+y 62 pruebas pgTAP están validadas en Supabase local; la migración cloud, dos dispositivos y
+la aceptación física siguen pendientes. No se marca PF-013 como Done. La compilación actual
+aprobó 49 unitarias, Lint sin errores y el APK de pruebas. En el emulador API 36 se abrieron
+Inicio y Social; 22 instrumentadas pasaron, 1 cloud se omitió y 9 de navegación fallaron por
+una incompatibilidad de Espresso con API 36 (`InputManager.getInstance`), no por un fallo
+funcional observado.
 
 La edición visual sigue el kit local `recursos/estetica`: fondo burdeos oscuro, coral,
 tarjetas con degradado, controles redondeados e ilustración nativa decorativa.
@@ -115,7 +118,7 @@ Guía completa: **[`docs/SERVIDOR.md`](docs/SERVIDOR.md)**.
 
 El proyecto del propietario ya está desplegado. Para otra instalación:
 1. Crear un proyecto Supabase y aplicar `supabase/migrations`.
-2. Desplegar las cuatro Edge Functions; configurar SMTP manteniendo la confirmación por correo.
+2. Desplegar las Edge Functions (incluida `social-message`); configurar SMTP manteniendo la confirmación por correo.
 3. Configurar `SUPABASE_URL` HTTPS y `SUPABASE_ANON_KEY` pública en `local.properties` y recompilar.
 4. Guardar `GEMINI_API_KEY` y `GEMINI_MODEL` **solo en los secretos del servidor**.
 
@@ -170,8 +173,9 @@ Registro sin datos sensibles en `app/build/verification/email-delivery/`; client
 no una prueba de la UI Android en teléfono.
 Guía para el GPS y otras pruebas físicas: [`docs/ACEPTACION_FISICA.md`](docs/ACEPTACION_FISICA.md).
 
-Las herramientas posteriores aprobaron **83 pruebas Python**, **12 pruebas Node del gateway**
-(Google simulado) y tipos Deno en las cuatro Edge Functions. La regresión HTTPS de Ciudad
+Las herramientas posteriores aprobaron **83 pruebas Python**, **16 pruebas Node del gateway**
+(Google simulado) y tipos Deno en las cinco Edge Functions (cuatro desplegadas y la nueva
+`social-message`). La regresión HTTPS de Ciudad
 comprobó foto preexistente intacta, publicación idempotente y puntos sin duplicar. También aprobaron un ensayo real de
 respaldo cifrado/restauración de aplicación en PostgreSQL aislado, excluyendo una
 cuenta realmente eliminada. La tarea limitada del usuario actual está instalada

@@ -6,25 +6,38 @@
   `follows`, `matches` y `messages`; RLS habilitado, escrituras directas revocadas y RPCs
   `publish_runner_position`, `clear_runner_position`, `nearby_runners`, `follow_user`,
   `respond_follow`, `social_requests`, `my_matches`, `blocked_users`, `block_user`,
-  `unblock_user` y `send_message`.
+  `unblock_user` y `send_message` (sustituida después por `send_moderated_message`).
 - La presencia es opt-in y solo se publica durante una actividad; el servidor redondea a tres
   decimales, vence a los 60 s, limita a 1500 m y excluye bloqueados. Los follows usan
   `PENDING`/`ACCEPTED`/`IGNORED`; los mutuos crean un match canónico. Bloquear elimina follows,
   match, mensajes y presencia de ambos; desbloquear no restaura el match.
-- El chat tiene moderación determinista en servidor: rechaza URLs, correos, teléfonos y
-  caracteres de control. No se implementó la tarea IA `moderate`; esa dependencia sigue abierta.
-- `supabase/tests/social.test.sql` añade 61 pruebas pgTAP. `supabase db reset` aplicó las seis
-  migraciones y `supabase test db` terminó **PASS: 3 archivos, 116 pruebas** (`security` 34,
-  `social` 61, `zones` 21).
+- El chat tiene moderación determinista en servidor (URLs, correos, teléfonos y caracteres de
+  control) y una segunda capa IA `moderate`. La migración
+  `202611300003_social_ai_moderation.sql` añade `send_moderated_message`, revocada para
+  `anon`/`authenticated` y ejecutable solo por `service_role`, y elimina `send_message` para
+  impedir el bypass por RPC. La Edge Function `social-message` autentica, modera y llama a esa
+  función; `ai-gateway` acepta `task: "moderate"`.
+- `supabase/tests/social.test.sql` añade 62 pruebas pgTAP. `supabase db reset` aplicó las siete
+  migraciones y `supabase test db` terminó **PASS: 3 archivos, 117 pruebas** (`security` 34,
+  `social` 62, `zones` 21).
 - Android integra `SocialViewModel`, `SocialScreen`, la pestaña **Social** y las RPCs sociales.
   Room sube a esquema 5 con `local_settings.sharePresence` y `MIGRATION_4_5`. El servicio publica
   presencia cada ≥15 s durante una actividad y la limpia al pausar, finalizar o interrumpir.
+  `RemoteRepository.sendMessage` llama a `social-message`, no a una RPC directa.
 - Verificación ejecutada: `assembleDebug`, `testDebugUnitTest`, `lintDebug` y
   `assembleDebugAndroidTest` terminaron en **BUILD SUCCESSFUL**.
   **49 unitarias, 0 fallos/omisiones.** **Lint: 0 errores y 18 advertencias.**
-  El APK de pruebas se compiló, pero **no se ejecutó**: no hubo emulador/dispositivo operativo.
+  Las 16 pruebas Node del gateway pasan con Google simulado y sin red; `deno check` aprobó las
+  cinco Edge Functions, incluida `social-message`; la inferencia real no se ejecutó.
+- El 30/11/2026 se ejecutó `connectedDebugAndroidTest` en `Medium_Phone_API_36.1` (Android 16):
+  **32 casos, 22 aprobados, 1 omitido** (`CloudConnectionTest` sin fixture) y **9 fallos** de
+  `LocalNavigationTest` por `NoSuchMethodException: android.hardware.input.InputManager.getInstance`
+  de Espresso en API 36. La app abrió manualmente Inicio y Social; Social mostró el aviso esperado
+  de falta de servidor porque el APK no tiene URL cloud. El AVD `PaceFit_PF014_API36_20261130`
+  quedó offline y se usó el AVD estándar; no se borraron datos personales.
 - Límites explícitos: la migración no está aplicada al Supabase corporativo; no hay evidencia de
-  dos dispositivos, RLS cloud, aceptación física ni chat con IA. No se marca PF-013 como Done.
+  dos dispositivos, RLS cloud, aceptación física ni inferencia Gemini real. No se marca PF-013
+  como Done.
 
 ## Implementación local PF-014 (zonas) — 30/11/2026
 

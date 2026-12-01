@@ -277,9 +277,10 @@ class RemoteRepository(context: Context, private val database: HealthDatabase, p
     suspend fun sendMessage(matchId: String, body: String): ChatMessage {
         require(matchId.matches(Regex("[0-9a-f-]{36}")))
         require(body.trim().length in 1..500) { "El mensaje debe tener de 1 a 500 caracteres." }
-        val row = JSONArray(authorized("/rest/v1/rpc/send_message", "POST",
-            json(JSONObject().put("p_match_id", matchId).put("p_body", body.trim())))).getJSONObject(0)
-        return ChatMessage(row.getString("id"), session.value?.userId.orEmpty(), body.trim(),
+        val text = body.trim()
+        val row = JSONObject(authorized("/functions/v1/social-message", "POST",
+            json(JSONObject().put("matchId", matchId).put("body", text)))).getJSONObject("data")
+        return ChatMessage(row.getString("id"), session.value?.userId.orEmpty(), text,
             row.getString("created_at"))
     }
     suspend fun logout() {

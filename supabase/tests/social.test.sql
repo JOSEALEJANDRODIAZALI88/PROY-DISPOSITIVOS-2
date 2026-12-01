@@ -21,7 +21,7 @@ set local role anon;
 select throws_ok('select * from public.runner_live','42501',null,'anonymous cannot read live positions');
 select throws_ok($$select public.publish_runner_position(0,0)$$,'42501',null,'anonymous cannot publish position');
 select throws_ok($$select public.follow_user('20000000-0000-4000-8000-000000000002')$$,'42501',null,'anonymous cannot follow');
-select throws_ok($$select public.send_message('00000000-0000-4000-8000-000000000000','Hola')$$,'42501',null,'anonymous cannot send messages');
+select throws_ok($$select public.send_moderated_message('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000000','Hola')$$,'42501',null,'anonymous cannot send messages');
 reset role;
 
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
@@ -95,16 +95,26 @@ reset role;
 select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
 set local role authenticated;
 select is((select count(*)::int from public.my_matches()),1,'C sees the same match');
-select lives_ok($$select * from public.send_message((select match_id from public.my_matches()),'Hola, nos vemos en la ruta')$$,'participant sends a message');
-select is((select count(*)::int from public.messages),1,'participant reads own match messages');
+select throws_ok($$select * from public.send_moderated_message('30000000-0000-4000-8000-000000000003',(select match_id from public.my_matches()),'Hola')$$,'42501',null,'authenticated cannot bypass AI moderation');
 select throws_ok($$insert into public.messages(match_id,sender_id,body) values((select match_id from public.my_matches()),'30000000-0000-4000-8000-000000000003','Directo')$$,'42501',null,'direct message insert denied');
-select throws_ok($$select * from public.send_message((select match_id from public.my_matches()),'Mira https://ejemplo.test')$$,'P0001','Mensaje bloqueado por moderacion','server moderation blocks links');
+reset role;
+
+set local role service_role;
+select lives_ok($$select * from public.send_moderated_message('30000000-0000-4000-8000-000000000003',(select id from public.matches where user_a='30000000-0000-4000-8000-000000000003' and user_b='40000000-0000-4000-8000-000000000004'),'Hola, nos vemos en la ruta')$$,'trusted server inserts a moderated message');
+select throws_ok($$select * from public.send_moderated_message('30000000-0000-4000-8000-000000000003',(select id from public.matches where user_a='30000000-0000-4000-8000-000000000003' and user_b='40000000-0000-4000-8000-000000000004'),'Mira https://ejemplo.test')$$,'P0001','Mensaje bloqueado por moderacion','server moderation blocks links');
+reset role;
+
+select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
+set local role authenticated;
+select is((select count(*)::int from public.messages),1,'participant reads own match messages');
 reset role;
 
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 set local role authenticated;
 select is((select count(*)::int from public.messages),0,'outsider cannot read match messages');
-select throws_ok($$select * from public.send_message((select match_id from public.my_matches()),'Intruso')$$,'P0001','Match not found','outsider has no visible match');
+reset role;
+set local role service_role;
+select throws_ok($$select * from public.send_moderated_message('10000000-0000-4000-8000-000000000001',(select id from public.matches where user_a='30000000-0000-4000-8000-000000000003' and user_b='40000000-0000-4000-8000-000000000004'),'Intruso')$$,'P0001','Match not found','outsider cannot send through the trusted function');
 reset role;
 
 select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
