@@ -23,7 +23,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 data class RecordingState(val sessionId: String? = null, val running: Boolean = false,
-    val speedKmh: Double? = null, val status: String = "Lista para salir", val error: String? = null)
+    val speedKmh: Double? = null, val status: String = "Lista para salir", val error: String? = null,
+    val steps: Long? = null, val stepCounterAvailable: Boolean = false)
 
 object ActivityRecording {
     internal val mutable = MutableStateFlow(RecordingState())
@@ -102,9 +103,20 @@ class ActivityRecordingService : Service() {
                                         altitudeMeters = if (location.hasAltitude()) location.altitude else null,
                                         pressureHpa = pressure), 0)
                                 }
-                            })
-                        ActivityRecording.mutable.value = RecordingState(current.id, true, status = "Esperando GPS preciso…")
+                             },
+                             onSteps = { delta -> ActivityRecording.mutable.update { state ->
+                                 if (state.sessionId == current.id && state.running)
+                                     state.copy(steps = (state.steps ?: 0L) + delta)
+                                 else state
+                             } })
+                        val previousSteps = ActivityRecording.state.value.takeIf { it.sessionId == current.id }?.steps
+                        ActivityRecording.mutable.value = RecordingState(current.id, true,
+                            status = "Esperando GPS preciso…", steps = previousSteps)
                         monitor!!.start()
+                        val hasStepSensor = monitor!!.hasStepSensor
+                        ActivityRecording.mutable.update {
+                            it.copy(stepCounterAvailable = hasStepSensor, steps = it.steps ?: 0L.takeIf { hasStepSensor })
+                        }
                         ticker = scope.launch {
                             while (isActive) {
                                 delay(5_000)

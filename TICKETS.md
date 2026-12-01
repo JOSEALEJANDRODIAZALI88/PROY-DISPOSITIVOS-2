@@ -32,6 +32,9 @@ La numeración PF es operativa y no sustituye los IDs RF/B/T del informe.
   Los resultados beta2 no se atribuyen a este APK.
   No se amplía el backlog ni se cierran
   pruebas físicas, fotografías Gemini o recuperación integral. Véase `docs/UX.md`.
+- Entrega de fase `0.3.0-beta.4`: APK de evaluación, código fuente y evidencias.
+  Comunidad reúne las publicaciones; Ciudad mantiene los registros propios. El estado
+  de aceptación de los cuatro tickets se resume en [ESTADO_ENTREGA.md](ESTADO_ENTREGA.md).
 - Estados: Backlog → To Do → Análisis → Desarrollo → Testing → Despliegue → Done.
 - Límites: To Do 5; Análisis 2; Desarrollo 3; Testing 2; Despliegue 1. WIP activo máximo 8.
 - No mover a Done sin criterios verificados y evidencia. Una prueba escrita no equivale a una prueba ejecutada.
@@ -42,7 +45,7 @@ La numeración PF es operativa y no sustituye los IDs RF/B/T del informe.
 
 | Ticket | Entrega | Informe | Dependencias | Estado |
 |---|---|---|---|---|
-| PF-001 | Base Android y perfil de salud local | RF01; B01 y parte de B02 | — | Testing; evidencia actual en docs/VERIFICACION.md |
+| PF-001 | Base Android y perfil de salud local | RF01; B01 y parte de B02 | — | Done en beta.4; aceptación en emulador y auditoría RF01 registradas |
 | PF-002 | Catálogo de parámetros y fuentes | T01; RNF13 | — | Backlog |
 | PF-003 | Registro de actividad y sensores | RF02; B02/B03/B04 | PF-001 | Dependencia implementada; FGS probado con GPS simulado, campo pendiente |
 | PF-004 | Pendiente y esfuerzo | RF03; B05 | PF-002/003 | Backlog |
@@ -52,8 +55,8 @@ La numeración PF es operativa y no sustituye los IDs RF/B/T del informe.
 | PF-008 | Alimentos locales y comidas | RF07; B10 | PF-001/002 | Backlog |
 | PF-009 | Comida por fotografía | RF07; B12 | PF-008/012 | Backlog |
 | PF-010 | Cuenta y perfil social | RF16; B20 parcial | PF-001 | Auth/OTP Android y recepción real de correo en escritorio probados; aceptación en teléfono pendiente |
-| PF-011 | Seguridad remota y borrado de cuenta | RF16; B20; anexo B | PF-010 | SQL/RLS/Storage/cascada y respaldo de aplicación probado; recuperación integral/operación pendientes |
-| PF-012 | Gateway de IA y asesor semanal | RF08; B07 | PF-005/010/011 | Solo tarea photo/cuota para PF-015; inferencia real pendiente, resto Backlog |
+| PF-011 | Seguridad remota y borrado de cuenta | RF16; B20; anexo B | PF-010 | Borrado, purga de uso de IA y respaldo de aplicación probados; recuperación y retención fuera del equipo pendientes |
+| PF-012 | Gateway de IA y asesor semanal | RF08; B07 | PF-005/010/011 | Solo foto/cuota para PF-015; una inferencia sintética real aprobada, quedan cinco fotos consentidas; resto Backlog |
 | PF-013 | Corredores, solicitudes, chat y bloqueo | RF13; B17 | PF-003/010/011/012 | Backlog |
 | PF-014 | Zonas y competencia semanal | RF12; B16 | PF-003/010/011 | Backlog |
 | PF-015 | Plogging y reportes urbanos | RF14; B18 | PF-010/011/012 | Flujo guiado implementado y backend cloud probado; Gemini/fotos reales pendientes |
@@ -180,7 +183,10 @@ no deberán inventarlo.
 - Pruebas del estado de pantalla: `ProfileViewModelTest`.
 - Pruebas de Room, incluidas reapertura y borrado: `HealthDatabaseTest` (instrumentadas).
 - Registro de ejecución: `docs/VERIFICACION.md`.
-- Este ticket no estará en Done hasta instalar y comprobar persistencia/rotación en dispositivo o emulador.
+- Cierre en `0.3.0-beta.4` (01/12/2026): instalado en API 26 y 35; persistencia,
+  borrado y rotación comprobados en el emulador API 26, sin cuenta y con la
+  prueba de almacenamiento en modo avión. La auditoría de Supabase no encontró
+  columnas de medidas del perfil de salud.
 
 ## PF-002 — Catálogo de parámetros y fuentes
 

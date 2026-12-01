@@ -19,10 +19,10 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 fun HeartArtwork(modifier: Modifier = Modifier) {
     Canvas(modifier.aspectRatio(330f / 170f)) {
         withTransform({ scale(size.width / 330f, size.height / 170f, pivot = Offset.Zero) }) {
-            drawOval(Brush.radialGradient(listOf(Color(0xA6FF746D), Color.Transparent),
+            drawOval(Brush.radialGradient(listOf(Color(0xA6E60000), Color.Transparent),
                 center = Offset(165f, 83f), radius = 150f), Offset(15f, 3f), Size(300f, 160f))
             listOf(136f to 62f, 112f to 45f, 91f to 30f).forEach { (x, y) ->
-                drawOval(Color(0x3DFFB4A0), Offset(165f - x, 85f - y),
+                drawOval(Color(0x40FF665B), Offset(165f - x, 85f - y),
                     Size(x * 2, y * 2), style = Stroke(1f))
             }
             val heart = Path().apply {
@@ -32,8 +32,8 @@ fun HeartArtwork(modifier: Modifier = Modifier) {
                 cubicTo(249f, 91f, 185f, 129f, 165f, 145f); close()
             }
             drawPath(heart, Brush.linearGradient(
-                0f to Color(0xFFFFC3AA), .3f to Color(0xFFFF7068),
-                .75f to Color(0xFFBC3444), 1f to Color(0xFF641D30),
+                0f to Color(0xFFFF665B), .3f to Color(0xFFFF0808),
+                .75f to Color(0xFF800D05), 1f to Color(0xFF310703),
                 start = Offset(88f, 20f), end = Offset(242f, 145f)))
             drawPath(heart, Color(0xB3FFD0BC), style = Stroke(1f))
             val shine = Path().apply { moveTo(102f, 64f); cubicTo(105f, 41f, 127f, 33f, 142f, 42f) }

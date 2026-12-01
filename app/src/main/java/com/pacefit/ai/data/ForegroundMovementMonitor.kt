@@ -24,6 +24,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.math.sqrt
 
 /** GPS/step sampler. Its owner (the foreground service) controls its lifetime. */
 class ForegroundMovementMonitor(
@@ -34,6 +35,7 @@ class ForegroundMovementMonitor(
     private val onSegment: (DetectedSegment) -> Unit,
     private val onStatus: (String) -> Unit,
     private val onFix: (Location, Double, Double?) -> Unit = { _, _, _ -> },
+    private val onSteps: (Long) -> Unit = {},
 ) : LocationListener, SensorEventListener {
     private val locations = context.getSystemService(LocationManager::class.java)
     private val sensors = context.getSystemService(SensorManager::class.java)
@@ -41,8 +43,14 @@ class ForegroundMovementMonitor(
     private val mayReadSteps = Build.VERSION.SDK_INT < 29 ||
         context.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
     private var steps: Long? = null
+    val hasStepSensor: Boolean get() = registeredAccelerometer || registeredStepDetector || registeredSensor
     private var previous: Location? = null
     private var registeredSensor = false
+    private var registeredStepDetector = false
+    private var registeredAccelerometer = false
+    private var gravity = SensorManager.GRAVITY_EARTH.toDouble()
+    private var aboveThreshold = false
+    private var lastStepNanos: Long? = null
     private var running = false
     private var pressure: Double? = null
 
@@ -52,6 +60,14 @@ class ForegroundMovementMonitor(
         try {
             running = true
             if (mayReadSteps) {
+                sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
+                    registeredAccelerometer = sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
+                }
+                if (!registeredAccelerometer) {
+                    sensors.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR)?.let {
+                        registeredStepDetector = sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_FASTEST)
+                    }
+                }
                 sensors.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)?.let {
                     registeredSensor = sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
                 }
@@ -64,7 +80,7 @@ class ForegroundMovementMonitor(
             stop()
             throw error
         }
-        onStatus(if (registeredSensor) "Esperando GPS y pasos…" else "Sin sensor de pasos: indica la actividad o el resultado será no determinado.")
+        onStatus(if (hasStepSensor) "Esperando GPS y pasos…" else "Sin sensor de pasos: indica la actividad o el resultado será no determinado.")
     }
 
     fun stop() {
@@ -74,6 +90,12 @@ class ForegroundMovementMonitor(
         detector.reset()
         previous = null
         steps = null
+        registeredSensor = false
+        registeredStepDetector = false
+        registeredAccelerometer = false
+        gravity = SensorManager.GRAVITY_EARTH.toDouble()
+        aboveThreshold = false
+        lastStepNanos = null
     }
 
     override fun onLocationChanged(location: Location) {
@@ -106,11 +128,42 @@ class ForegroundMovementMonitor(
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        if (running && event.sensor.type == Sensor.TYPE_STEP_COUNTER) {
-            steps = event.values.firstOrNull()?.takeIf { it.isFinite() && it >= 0 }?.toLong()
+        if (!running) return
+        if (registeredAccelerometer && event.sensor.type == Sensor.TYPE_ACCELEROMETER) {
+            observeAcceleration(event.values, event.timestamp)
         }
-        if (running && event.sensor.type == Sensor.TYPE_PRESSURE) {
+        if (registeredStepDetector && event.sensor.type == Sensor.TYPE_STEP_DETECTOR &&
+            event.values.firstOrNull() == 1f
+        ) {
+            onSteps(1L)
+        }
+        if (event.sensor.type == Sensor.TYPE_STEP_COUNTER) {
+            val reading = event.values.firstOrNull()?.takeIf { it.isFinite() && it >= 0 }?.toLong()
+            if (reading != null) {
+                val delta = steps?.let { (reading - it).coerceAtLeast(0) } ?: 0L
+                steps = reading
+                if (!registeredAccelerometer && !registeredStepDetector) onSteps(delta)
+            }
+        }
+        if (event.sensor.type == Sensor.TYPE_PRESSURE) {
             pressure = event.values.firstOrNull()?.toDouble()?.takeIf { it.isFinite() && it in 300.0..1100.0 }
+        }
+    }
+
+    private fun observeAcceleration(values: FloatArray, timestamp: Long) {
+        if (values.size < 3) return
+        val (x, y, z) = values
+        val magnitude = sqrt((x * x + y * y + z * z).toDouble())
+        if (!magnitude.isFinite()) return
+        gravity += (magnitude - gravity) * 0.05
+        val motion = magnitude - gravity
+        if (motion < 0.35) aboveThreshold = false
+        if (motion < 1.2 || aboveThreshold) return
+        aboveThreshold = true
+        val previous = lastStepNanos
+        if (previous == null || timestamp - previous >= 280_000_000L) {
+            lastStepNanos = timestamp
+            onSteps(1L)
         }
     }
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit

@@ -1,13 +1,55 @@
-# PaceFit AI — Lo implementado y lo pendiente
+# PaceFit AI — Entrega de fase del Integrante 4
 
-**Fecha de corte:** 29/11/2026
+**Versión para entrega:** `0.3.0-beta.4` (código 6) · **Fecha de corte:** 01/12/2026
 
-**Revisión actual:** `0.3.0-beta.3` (código 5).
-Pruebas automatizadas y revisión visual en emuladores aprobadas.
+**Alcance:** PF-001, PF-007, PF-011 y PF-015 · **Rama de trabajo:** `integrante-4-diaz`
 
-**Rama de trabajo:** `integrante-4-diaz`
+El paquete de evaluación incluye el APK, el código fuente y la evidencia ejecutada.
+**PF-001 queda cerrado** según sus criterios. PF-007, PF-011 y PF-015 están
+implementados para la demostración, con los criterios pendientes indicados abajo.
 
-## Resumen
+## Instalar y demostrar
+
+1. Instalar `PaceFit-AI-0.3.0-beta.4.apk` del ZIP en Android 8 o posterior. Ese paquete
+   conserva el APK de la fecha de corte y sus pruebas. El APK de compilación
+   (`app/build/outputs/apk/debug/app-debug.apk`) puede contener revisiones posteriores,
+   documentadas en [VERIFICACION.md](docs/VERIFICACION.md).
+   Ambos se pueden instalar sobre un APK anterior con el mismo certificado, sin
+   desinstalar ni borrar datos. Son APK de evaluación, no publicaciones de Play Store.
+2. **Perfil → Perfil de salud:** crear y editar un perfil de prueba sin conexión.
+   Volver a abrir la app y comprobar que sigue guardado.
+3. **Actividad:** iniciar, pausar, continuar y finalizar un recorrido; abrir su mapa
+   e historial. La ventana de detección se configura en **Perfil → Ajustes**.
+4. **Ciudad:** crear una recogida o aviso con foto propia y clasificación manual.
+   Guardarlo en **Mis registros**. Para demostrar la publicación, usar una cuenta de
+   prueba, guardar el nombre en **Editar perfil** y confirmar qué se comparte.
+   Ver el resultado en **Comunidad**, en el mapa o la lista.
+5. **Perfil → Cuenta:** revisar las opciones de seguridad y borrado. Si se demuestra
+   el borrado remoto, hacerlo únicamente con una cuenta desechable.
+
+El perfil de salud y las rutas se guardan en SQLite/Room del teléfono. Cuenta y las
+publicaciones consentidas usan Supabase Free. La inspección técnica de SQLite se
+hace en Android Studio. [Arquitectura y almacenamiento](docs/SQLITE.md).
+
+## Criterios para cerrar los tickets
+
+| Ticket | Evidencia disponible | Pendiente de aceptación |
+|---|---|---|
+| **PF-001 · Perfil local** (RF01) | Creación, edición de un único perfil, migraciones y borrado confirmado. En API 26 se probó el flujo sin conexión tras cerrar y reabrir, y se conservó el borrador al rotar. Supabase no contiene columnas para estas medidas. | Ninguno para el ticket. La comprobación en un teléfono físico queda como prueba adicional de la fase. |
+| **PF-007 · Transporte** (RF06) | Grabación, historial, detector y exclusión de segmentos no deportivos verificados con pruebas y GPS simulado. | Recorrido de campo con caminata, carrera y vehículo (minibús/Teleférico), distancias de referencia y continuidad de GPS. |
+| **PF-011 · Seguridad y borrado** (RF16) | Acceso restringido, borrado real, purga de uso de IA ejecutada y restauración aislada de datos de aplicación desde una copia cifrada. | Acreditar recuperación integral de Auth/proveedor y la purga de copias cuando el equipo de respaldo no está disponible. En este proyecto Free no hay copias del proveedor ni PITR. |
+| **PF-015 · Recogidas y reportes** (RF14) | Foto privada sin EXIF, clasificación manual, publicación consentida y puntos calculados por el servidor. Una respuesta real de Gemini con imagen sintética. | Cinco fotos propias autorizadas con revisión de resultados; aceptación con dos teléfonos, cuentas de prueba y permisos denegados. |
+
+**APK SHA-256:** `601ef6e098e1d6b7d02a2d7dbeaf217737cc2db36d868a127f573e24ab6e8167`.
+
+**Verificación:** 44 unitarias, 29 instrumentadas en cada API 26 y 35 y Lint con 0
+errores (19 avisos). El flujo remoto usó cuentas desechables. [Registro de pruebas](docs/VERIFICACION.md) ·
+[Guía de aceptación física](docs/ACEPTACION_FISICA.md) ·
+[Restauración y retención](docs/RESPALDOS.md) · [Requisitos](TICKETS.md)
+
+## Histórico de la fase anterior
+
+**Fecha de corte histórica:** 29/11/2026 · **Versión publicada:** `0.3.0-beta.3` (código 5).
 
 La revisión UX beta3 reorganiza mapa, actividad, historial y perfil; incorpora ubicación
 real con precisión y recenterado, selección del lugar tocando el mapa y SQLite en
@@ -43,7 +85,7 @@ No incluye claves privadas, configuración local ni los APK de compilación.
 Esta actualización incorpora los asistentes, la guía física, la revalidación del APK,
 la recepción real de correo y el ensayo de respaldo, sin cerrar los pendientes externos.
 
-## 1. Lo que ya está implementado
+### 1. Lo que ya estaba implementado en la fase anterior
 
 ### Interfaz y almacenamiento
 
@@ -125,13 +167,13 @@ aprobadas. La copia DPAPI es
 de aplicación, no Auth/PITR. La tarea ya está instalada/probada, pero necesita el equipo
 encendido y el usuario conectado; la recuperación integral no está aceptada.
 
-## 2. Pruebas que ya aprobaron
+### 2. Pruebas aprobadas en la fase anterior
 
 | Comprobación | Resultado registrado |
 |---|---|
 | Unitarias Android de la revisión UX | 44 aprobadas, incluidas seis de contraste y seis de posición |
-| Pruebas instrumentadas en Android 8 / API 26 | 28 aprobadas en el APK actual `6826c97f…` |
-| Pruebas instrumentadas en Android 15 / API 35 | 28 aprobadas en el APK actual `6826c97f…` |
+| Pruebas instrumentadas en Android 8 / API 26 | 28 aprobadas en el APK beta.3 `6826c97f…` |
+| Pruebas instrumentadas en Android 15 / API 35 | 28 aprobadas en el APK beta.3 `6826c97f…` |
 | Lint de la revisión UX | 0 errores y 19 advertencias; no acredita TalkBack completo |
 | Pruebas SQL del backend local | 34 aprobadas |
 | Comprobaciones HTTP del backend local | 27 aprobadas |
@@ -154,7 +196,7 @@ Las pruebas Android contra cloud comprobaron rechazo de OTP incorrecto, aceptaci
 login, publicación de foto, puntos del servidor, reapertura de sesión y borrado real de cuenta.
 Los OTP de prueba se generaron por administración para cuentas desechables: **no se envió correo**.
 
-## 3. Lo que falta para cerrar la entrega
+### 3. Aceptación y publicación de la fase anterior
 
 ### A. Conectar y comprobar Gemini
 
@@ -249,7 +291,7 @@ por serie. El teléfono personal conectado no se instala, desinstala ni instrume
 El resumen verificable está en `app/build/verification/ux/result.json`.
 No se considera aprobada la usabilidad con personas ni TalkBack completo.
 
-## 4. Estado de los tickets incluidos
+### 4. Estado histórico de los tickets incluidos
 
 | Ticket | Ya implementado | Pendiente principal |
 |---|---|---|
@@ -264,12 +306,12 @@ No se considera aprobada la usabilidad con personas ni TalkBack completo.
 No se consideran completados BLE, comidas, cálculos de salud, asesor semanal, chat,
 zonas competitivas, PDF ni módulos opcionales. No forman parte de esta entrega autorizada.
 
-## 5. APK y documentación
+### 5. APK y documentación de la fase anterior
 
 - **APK:** `app/build/outputs/apk/debug/app-debug.apk`.
 - **Tipo:** compilación debug para desarrollo, no publicación Play Store.
-- **Tamaño actual:** 19.137.595 bytes.
-- **SHA-256 actual:** `6826c97f146fd75d65cce2b2c7e3022186fb0a0183b6192c0d76b0173791bc07`.
+- **Tamaño del APK beta.3:** 19.137.595 bytes.
+- **SHA-256 del APK beta.3:** `6826c97f146fd75d65cce2b2c7e3022186fb0a0183b6192c0d76b0173791bc07`.
 - [Edición visual y referencias](docs/ESTETICA.md).
 - [Organización UX y funcionamiento del mapa](docs/UX.md).
 - [Evidencias y limitaciones](docs/VERIFICACION.md).

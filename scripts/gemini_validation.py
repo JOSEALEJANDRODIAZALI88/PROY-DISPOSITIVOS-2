@@ -9,7 +9,7 @@ import urllib.request
 
 ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000"
 KEY_PATTERN = re.compile(r"[A-Za-z0-9_.-]{20,512}")
-MODEL_PATTERN = re.compile(r"models/gemini-(\d+)(?:\.(\d+))?-flash")
+MODEL_PATTERN = re.compile(r"models/gemini-(\d+)(?:\.(\d+))?-flash(?:-lite)?")
 SAFE_REASONS = {
     "API_KEY_INVALID", "API_KEY_EXPIRED", "API_KEY_SERVICE_BLOCKED",
     "API_KEY_HTTP_REFERRER_BLOCKED", "API_KEY_IP_ADDRESS_BLOCKED",

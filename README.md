@@ -1,20 +1,20 @@
 # PaceFit AI
 
-Android en español · **0.3.0-beta.3** · rama `integrante-4-diaz`.
+Android en español · **0.3.0-beta.5** · rama `integrante-4-diaz`.
 Fuente: [`recursos/PaceFit_AI_informe_final_Kanban.docx`](recursos/PaceFit_AI_informe_final_Kanban.docx).
 
-Resumen de lo implementado, pruebas aprobadas y pendientes: **[ESTADO_ENTREGA.md](ESTADO_ENTREGA.md)**.
+Instalación, demostración y criterios de cierre de los cuatro tickets:
+**[Entrega de fase del Integrante 4](ESTADO_ENTREGA.md)**.
 
-## Una interfaz, cuatro espacios
+## Navegación de la app
 
 La revisión UX beta3 prioriza tareas: mapa visible antes de grabar, **Mi ubicación** con
 precisión real, controles de grabación separados del historial, registro de lugares
 tocando el mapa y un perfil con salud/cuenta/privacidad diferenciadas. No confunde una
 ciudad predeterminada o una ruta histórica con tu posición. [Guía UX](docs/UX.md).
-La última distribución corrige el desbordamiento de tarjetas y botones en pantallas
-pequeñas: cada sección tiene una tarea principal, el contenido se desplaza y el estado
-de ubicación está fuera del mapa.
-La compilación, 44 unitarias y 28 instrumentadas en cada Android 8 y 15 aprobaron
+En beta4, los mapas se pueden ampliar, el nombre y la foto se editan en Perfil, y el
+correo de la sesión se muestra solo en Cuenta.
+En beta3, la compilación, 44 unitarias y 28 instrumentadas en cada Android 8 y 15 aprobaron
 con el mismo APK (`6826c97f…`). Se revisaron capturas reales de las cuatro secciones/Cuenta,
 el punto de ubicación, fuente al 200 % y avisos de permisos, GPS desactivado y falta de Internet.
 Esto no sustituye la aceptación en teléfonos ni una prueba de usabilidad con personas.
@@ -22,24 +22,27 @@ Los resultados beta2 de abajo son históricos.
 
 La edición visual sigue el kit local `recursos/estetica`: fondo burdeos oscuro, coral,
 tarjetas con degradado, controles redondeados e ilustración nativa decorativa.
-Se mantienen las cuatro secciones reales; las 36 vistas y métricas ficticias del prototipo
-no se presentan como funcionalidades. Detalle: [`docs/ESTETICA.md`](docs/ESTETICA.md).
+Las 36 vistas y métricas ficticias del prototipo no se presentan como funcionalidades.
+Detalle: [`docs/ESTETICA.md`](docs/ESTETICA.md).
 
-- **Inicio:** resumen de tus registros reales, actividad reciente y accesos directos.
+- **Inicio:** resumen de tus registros y acceso para retomar una actividad sin finalizar.
 - **Actividad:** iniciar, pausar, continuar y finalizar; notificación de grabación, GPS con pantalla
   apagada, pasos/barómetro opcionales, mapa, historial y detalle. Rutas en SQLite, no en Supabase.
   Los segmentos vehículo/no determinado se conservan y no suman metros deportivos.
   El detector combina velocidad, pasos disponibles y actividad indicada por el usuario; no equivale
   a reconocimiento automático validado en campo.
-- **Ciudad:** mapa compartido autenticado y registros privados separados. Alta guiada:
-  foto con vista previa → clasificación manual/IA corregible → ubicación → consentimiento.
-  Publicación explícita, fotos privadas sin EXIF y puntos recalculados por el servidor.
-- **Perfil:** salud privada separada de cuenta pública. CRUD de salud; cuenta, ajustes, privacidad
-  y visor SQLite como pantallas secundarias con navegación atrás.
+- **Ciudad:** mapa de consulta y registros propios. Alta guiada:
+  foto → clasificación manual o sugerencia automática corregible → ubicación → guardado.
+  La IA es opcional y su autorización se recuerda para esa cuenta en el teléfono.
+  Las fotos se guardan sin EXIF y solo se publican con autorización.
+- **Comunidad:** publicaciones compartidas en mapa o lista con sus detalles. Se consulta con
+  una cuenta y un nombre de perfil; los puntos publicados los calcula el servidor.
+- **Perfil:** nombre, foto y visibilidad en **Editar perfil**. El perfil de salud es privado
+  y el correo y la seguridad se gestionan en **Cuenta**. Privacidad y datos está en **Ajustes**.
 
 Los formularios de plogging e incidencias no comparten borradores. Los historiales muestran
 resultados progresivamente sin truncar los totales a las primeras 50/200 filas.
-Se mantienen los datos existentes mediante migraciones Room 1→2→3, sin reiniciar la base.
+Se mantienen los datos existentes mediante migraciones Room 1→2→3→4→5, sin reiniciar la base.
 
 ## Estado real
 
@@ -47,10 +50,10 @@ El código Android y el backend están implementados. El backend local pasó pru
 Auth/RLS/Storage/Edge Functions con tres usuarios, incluida cuota concurrente de IA y borrado de cuenta.
 El **25/11/2026** también se creó y desplegó el proyecto exclusivo **PaceFit AI** en Supabase,
 **plan Free**, región São Paulo, sin modificar los otros proyectos del usuario.
-Sus cuatro migraciones y cuatro Edge Functions ya están desplegadas; **27 comprobaciones HTTPS
-contra el servidor cloud aprobaron**, con cuentas desechables propias.
+En el despliegue inicial aprobaron **27 comprobaciones HTTPS** contra el servidor cloud,
+con cuentas desechables. Beta4 incorporó la migración y la función de fotos de perfil.
 La integración anterior se probó contra ese servidor desde Android 8 y 15.
-La revisión UX actual recompiló correctamente: 44 unitarias y Lint sin errores
+La revisión UX beta3 recompiló correctamente: 44 unitarias y Lint sin errores
 (19 advertencias). Las 28 instrumentadas aprobaron en cada API 26 y 35 sobre el mismo APK,
 con borrado real de la cuenta de prueba verificado en el servidor.
 La URL y clave pública están configuradas localmente, nunca la clave de servidor.
@@ -101,7 +104,7 @@ Guía completa: **[`docs/SERVIDOR.md`](docs/SERVIDOR.md)**.
 
 El proyecto del propietario ya está desplegado. Para otra instalación:
 1. Crear un proyecto Supabase y aplicar `supabase/migrations`.
-2. Desplegar las cuatro Edge Functions; configurar SMTP manteniendo la confirmación por correo.
+2. Desplegar las cinco Edge Functions; configurar SMTP manteniendo la confirmación por correo.
 3. Configurar `SUPABASE_URL` HTTPS y `SUPABASE_ANON_KEY` pública en `local.properties` y recompilar.
 4. Guardar `GEMINI_API_KEY` y `GEMINI_MODEL` **solo en los secretos del servidor**.
 
@@ -123,9 +126,7 @@ Docker Desktop y Node/npm necesarios solo para el backend local.
 
 ## SQLite, directorios y pruebas Android
 
-**Perfil → Ajustes → Avanzado → Ver tablas SQLite y directorios** muestra nueve tablas,
-columnas, recuentos y hasta 50 filas por consulta.
-También: Android Studio → App Inspection → Database Inspector.
+Las tablas internas se consultan desde **Android Studio → App Inspection → Database Inspector**.
 Esquema, rutas, migraciones y consultas: [`docs/SQLITE.md`](docs/SQLITE.md).
 
 ```powershell

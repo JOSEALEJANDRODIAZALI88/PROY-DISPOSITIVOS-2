@@ -30,12 +30,14 @@ class GeminiValidationTest(unittest.TestCase):
         opener = self.response({"models": [
             {"name": "models/gemini-2.5-flash", "supportedGenerationMethods": ["generateContent"]},
             {"name": "models/gemini-10-flash", "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-3.5-flash-lite", "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-3.5-flash-lite-image", "supportedGenerationMethods": ["generateContent"]},
             {"name": "models/gemini-2.5-flash-preview", "supportedGenerationMethods": ["generateContent"]},
             {"name": "models/gemini-3-flash", "supportedGenerationMethods": ["embedContent"]},
         ]})
         result = validation.inspect_models(FAKE_KEY, opener)
         self.assertTrue(result["ok"])
-        self.assertEqual(["gemini-10-flash", "gemini-2.5-flash"], result["models"])
+        self.assertEqual(["gemini-10-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"], result["models"])
         request = opener.call_args.args[0]
         self.assertNotIn(FAKE_KEY, request.full_url)
         self.assertEqual(FAKE_KEY, request.get_header("X-goog-api-key"))

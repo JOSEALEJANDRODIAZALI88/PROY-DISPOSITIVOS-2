@@ -5,6 +5,8 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import com.pacefit.ai.BuildConfig
+import com.pacefit.ai.domain.ReportKind
+import com.pacefit.ai.domain.WasteQuantity
 import java.io.File
 import java.security.KeyStore
 import java.util.concurrent.TimeUnit
@@ -30,6 +32,9 @@ data class SharedCityEntry(val id: String, val ownerId: String, val kind: String
     val description: String, val latitude: Double, val longitude: Double, val points: Int,
     val resolved: Boolean, val photoPath: String)
 data class PhotoSuggestion(val label: String, val reason: String, val unsafe: Boolean)
+/** Server-calculated counters from public_profiles; no health, routes or coordinates are included. */
+data class PublicProfileActivity(val userId: String, val displayName: String?, val photoName: String?,
+    val photoUpdatedAt: String?, val totalPoints: Int, val entriesCount: Int)
 class RemoteError(message: String, val status: Int = 0) : Exception(message)
 
 /** Tokens are encrypted with a non-exportable Android Keystore key, never prefs/plaintext/backup. */
@@ -82,6 +87,8 @@ class RemoteRepository(context: Context, private val database: HealthDatabase, p
     private val mutex = Mutex()
     private val client = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(40, TimeUnit.SECONDS).callTimeout(50, TimeUnit.SECONDS).build()
+    private val photoClient = client.newBuilder().retryOnConnectionFailure(false)
+        .followRedirects(false).followSslRedirects(false).build()
     private val jsonType = "application/json".toMediaType()
     suspend fun restore() = withContext(Dispatchers.IO) {
         var erased = false
@@ -102,13 +109,14 @@ class RemoteRepository(context: Context, private val database: HealthDatabase, p
     private fun requireConfig() {
         if (!configured) throw RemoteError("Falta conectar Supabase. Consulta Configuración del servidor; no hay un servidor simulado.")
     }
-    private suspend fun raw(path: String, method: String = "GET", body: RequestBody? = null, token: String? = null): String =
+    private suspend fun raw(path: String, method: String = "GET", body: RequestBody? = null, token: String? = null,
+        http: OkHttpClient = client): String =
         withContext(Dispatchers.IO) {
             requireConfig()
             val request = Request.Builder().url("$base$path").header("apikey", anon)
                 .header("Authorization", "Bearer ${token ?: anon}").method(method, body).build()
             try {
-                client.newCall(request).execute().use { response ->
+                http.newCall(request).execute().use { response ->
                     val text = response.body?.string().orEmpty()
                     if (!response.isSuccessful) {
                         val safeMessage = if (path == "/auth/v1/verify" && response.code in 400..403) {
@@ -129,8 +137,9 @@ class RemoteRepository(context: Context, private val database: HealthDatabase, p
             } catch (error: java.io.IOException) { throw RemoteError("No hay conexión con el servidor. Tus datos locales se conservan.") }
         }
     private fun json(value: JSONObject) = value.toString().toRequestBody(jsonType)
-    private suspend fun token(force: Boolean = false): String = mutex.withLock {
+    private suspend fun token(force: Boolean = false, expectedUserId: String? = null): String = mutex.withLock {
         val old = session.value ?: throw RemoteError("Inicia sesión para compartir en Ciudad.")
+        if (expectedUserId != null && old.userId != expectedUserId) throw RemoteError("La cuenta cambió. Clasifica manualmente.")
         if (!force && old.expiresAt > System.currentTimeMillis() + 60_000) return@withLock old.accessToken
         try {
             val data = JSONObject(raw("/auth/v1/token?grant_type=refresh_token", "POST",
@@ -189,6 +198,49 @@ class RemoteRepository(context: Context, private val database: HealthDatabase, p
         val data = JSONArray(authorized("/rest/v1/social_profiles?select=display_name&user_id=eq.$userId&limit=1"))
         return if (data.length() == 0) null else data.getJSONObject(0).getString("display_name")
     }
+    suspend fun publicActivity(userId: String): PublicProfileActivity? {
+        require(userId.matches(Regex("[0-9a-f-]{36}")))
+        val data = JSONArray(authorized("/rest/v1/public_profiles?select=user_id,display_name,photo_name,photo_updated_at,total_points,entries_count&user_id=eq.$userId&limit=1"))
+        if (data.length() == 0) return null
+        val row = data.getJSONObject(0)
+        return PublicProfileActivity(
+            row.getString("user_id"),
+            row.optString("display_name").takeIf { it.isNotBlank() },
+            row.optString("photo_name").takeUnless { row.isNull("photo_name") || it.isBlank() },
+            row.optString("photo_updated_at").takeUnless { row.isNull("photo_updated_at") || it.isBlank() },
+            row.optLong("total_points", 0).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+            row.optLong("entries_count", 0).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+        )
+    }
+    /** Only the JPEG and an explicit consent flag leave the device; the file is already EXIF-free. */
+    suspend fun uploadProfilePhoto(file: File, consent: Boolean): String = withContext(Dispatchers.IO) {
+        require(consent) { "Autoriza publicar tu foto de perfil." }
+        require(file.isFile && file.length() in 1..2 * 1024 * 1024) { "Foto de perfil no disponible." }
+        val body = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("photo", file.name, file.readBytes().toRequestBody("image/jpeg".toMediaType()))
+            .addFormDataPart("consent", "true").build()
+        val response = JSONObject(authorized("/functions/v1/profile-photo", "POST", body))
+        val result = response.optJSONObject("data") ?: response
+        val name = listOf("photo_name", "photoName", "photo_path", "path").firstNotNullOfOrNull { key ->
+            result.optString(key).takeIf { it.isNotBlank() }
+        } ?: throw RemoteError("El servidor no devolvió la ruta de la foto de perfil.")
+        requireProfilePath(name)
+        name
+    }
+    suspend fun signedAvatar(path: String): String {
+        requireProfilePath(path)
+        val result = JSONObject(authorized("/storage/v1/object/sign/profile-photos/$path", "POST",
+            json(JSONObject().put("expiresIn", 120))))
+        return "$base/storage/v1${result.getString("signedURL")}"
+    }
+    suspend fun updateSocialVisibility(isPublic: Boolean, hasPhoto: Boolean) {
+        authorized("/rest/v1/rpc/update_social_profile_visibility", "POST",
+            json(JSONObject().put("p_is_public", isPublic).put("p_has_photo", hasPhoto)))
+    }
+    private fun requireProfilePath(path: String) {
+        require(path.length in 1..200 && !path.startsWith("/") && !path.contains("..") &&
+            path.matches(Regex("[0-9A-Za-z._/-]+\\.jpg"))) { "Ruta de avatar no válida." }
+    }
     suspend fun logout() {
         // Require the real server logout to succeed; don't falsely claim refresh tokens were revoked offline.
         authorized("/auth/v1/logout?scope=global", "POST", "".toRequestBody())
@@ -210,12 +262,16 @@ class RemoteRepository(context: Context, private val database: HealthDatabase, p
             json(JSONObject().put("expiresIn", 120))))
         return "$base/storage/v1${result.getString("signedURL")}"
     }
-    suspend fun classify(file: File, plogging: Boolean): PhotoSuggestion = withContext(Dispatchers.IO) {
+    suspend fun classify(file: File, plogging: Boolean, userId: String): PhotoSuggestion = withContext(Dispatchers.IO) {
         val payload = JSONObject().put("kind", if (plogging) "PLOGGING" else "REPORT")
             .put("jpegBase64", Base64.encodeToString(file.readBytes(), Base64.NO_WRAP))
-        val data = JSONObject(authorized("/functions/v1/ai-gateway", "POST",
-            json(JSONObject().put("task", "photo").put("payload", payload)))).getJSONObject("data")
-        PhotoSuggestion(data.getString("label"), data.getString("reason"), data.getBoolean("unsafe"))
+        val data = JSONObject(raw("/functions/v1/ai-gateway", "POST",
+            json(JSONObject().put("task", "photo").put("payload", payload)),
+            token(expectedUserId = userId), photoClient)).getJSONObject("data")
+        val label = data.getString("label")
+        val valid = if (plogging) WasteQuantity.entries.any { it.name == label } else ReportKind.entries.any { it.name == label }
+        if (!valid) throw RemoteError("La IA no devolvió una categoría válida. Puedes clasificar manualmente.")
+        PhotoSuggestion(label, data.getString("reason"), data.getBoolean("unsafe"))
     }
     suspend fun publish(id: String, plogging: Boolean, consent: Boolean) {
         require(consent) { "Autoriza explícitamente publicar foto y ubicación." }

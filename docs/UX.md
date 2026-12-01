@@ -1,5 +1,18 @@
 # PaceFit — Organización por tareas
 
+## Navegación simplificada en `0.3.0-beta.4`
+
+- **Inicio** resume los registros del teléfono y ofrece volver a una actividad pendiente.
+- **Actividad** agrupa la grabación y su historial. **Ciudad** reúne el mapa de consulta,
+  la creación de recogidas y avisos, y los registros propios.
+- **Comunidad** reúne las publicaciones compartidas y sus detalles en un mapa o lista.
+  El acceso contextual a Cuenta o Editar perfil solo aparece si hace falta para consultarlas.
+- **Perfil** reúne el perfil social y el acceso al perfil de salud. El nombre, la foto y la
+  visibilidad se editan en **Editar perfil**; el correo y el cierre de sesión están en **Cuenta**.
+- El engranaje de **Perfil** abre **Ajustes**, con la configuración de transporte y
+  **Privacidad y datos → Borrar datos del teléfono**. Las tablas y rutas de almacenamiento
+  se inspeccionan desde [Android Studio](SQLITE.md#consultar-desde-android-studio).
+
 ## Edición `0.3.0-beta.3` — revisión de distribución
 
 La primera versión de esta edición todavía se veía confusa: el mapa compartía espacio con
@@ -80,9 +93,15 @@ En el paso Ubicación de una recogida/aviso puedes:
 2. Centrar tu posición y elegir **Usar mi ubicación para este registro**.
 3. Desplegar **Introducir coordenadas manualmente**, con coma decimal y sin permiso GPS.
 
-Colocar el marcador no publica nada. Se mantienen la confirmación de clasificación,
-el consentimiento local y la autorización separada para publicar.
-La cuenta sigue siendo opcional para guardar registros privados.
+Colocar el marcador no publica nada. Guardar confirma la categoría elegida y publicar
+requiere una autorización separada. La cuenta sigue siendo opcional para guardar registros privados.
+
+En beta.5, al crear el primer registro de Ciudad se puede pedir el permiso de ubicación
+de Android y, con una cuenta y un nombre de perfil, autorizar las sugerencias automáticas.
+La galería concede acceso solo a la imagen elegida. Si la IA está autorizada, elegir una
+foto nueva abre la sugerencia y marca la categoría; siempre se puede corregir o clasificar
+manualmente. La preferencia se recuerda en el teléfono por cuenta y se puede cambiar en
+**Perfil → Ajustes → Privacidad y datos**.
 
 ### Cargas y operaciones críticas
 

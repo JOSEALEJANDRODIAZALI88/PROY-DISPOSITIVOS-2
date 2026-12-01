@@ -4,6 +4,6 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:colorAccent">#B9F66B</item>
-        <item name="android:windowBackground">#101820</item>
+        <item name="android:windowBackground">#000000</item>
     </style>
 </resources>

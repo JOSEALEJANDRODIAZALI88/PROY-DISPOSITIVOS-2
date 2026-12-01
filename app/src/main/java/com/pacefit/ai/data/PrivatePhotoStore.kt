@@ -13,7 +13,9 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.util.UUID
 
-enum class PhotoDirectory(val folder: String) { PLOGGING("plogging"), REPORTS("reports") }
+enum class PhotoDirectory(val folder: String) {
+    PLOGGING("plogging"), REPORTS("reports"), PROFILE("profile"),
+}
 
 /** Only re-encoded JPEGs enter app-private storage; the source and its EXIF are never copied. */
 class PrivatePhotoStore(

@@ -22,6 +22,14 @@ test("older Flash models do not receive unsupported thinking-level parameters", 
   assert.equal(photoRequest("REPORT", "image", "gemini-2.5-flash").generationConfig.thinkingConfig.thinkingBudget, 0);
   assert.equal(photoRequest("REPORT", "image", "gemini-2.0-flash").generationConfig.thinkingConfig, undefined);
 });
+test("Flash-Lite can classify report JPEGs with the same structured output contract", () => {
+  const body = photoRequest("REPORT", "fixture", "gemini-3.5-flash-lite");
+  assert.equal(body.contents[0].parts[1].inlineData.mimeType, "image/jpeg");
+  assert.equal(body.generationConfig.thinkingConfig.thinkingLevel, "LOW");
+  assert.deepEqual(body.generationConfig.responseSchema.properties.label.enum, ["POTHOLE", "WASTE", "LIGHT", "OTHER"]);
+  assert.throws(() => photoRequest("REPORT", "fixture", "gemini-3.1-flash-lite-image"),
+    error => error.code === "GEMINI_REQUEST_REJECTED");
+});
 test("successful response retains labels and unsafe Boolean; reason length bounded", () => {
   assert.deepEqual(parsePhotoResponse(valid(), "PLOGGING"), suggestion);
   const value = parsePhotoResponse(result(JSON.stringify({ ...suggestion, reason: "x".repeat(400), unsafe: true })), "PLOGGING");

@@ -11,11 +11,20 @@ import java.io.FileOutputStream
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 data class TableSnapshot(val name: String, val count: Long, val columns: List<String>, val rows: List<List<String>>)
+
+/** Identity/avatar only. Never contains weight, height, age, sex, routes or coordinates. */
+data class SocialProfile(val userId: String, val photoName: String?, val isPublic: Boolean)
+data class CityPreferences(val setupSeen: Boolean = false, val photoAi: Map<String, Boolean> = emptyMap())
+
+private fun SocialProfileEntity.asSocialProfile() = SocialProfile(userId, photoName, isPublic)
 
 class LocalRepository(
     private val database: HealthDatabase,
@@ -27,19 +36,61 @@ class LocalRepository(
     val segments get() = dao.observeSegments()
     val plogging get() = dao.observePlogging()
     val reports get() = dao.observeReports()
+    val cityPreferences get() = combine(dao.observeSettings(), dao.observePhotoAiPreferences()) { settings, choices ->
+        CityPreferences(settings?.citySetupSeen ?: false, choices.associate { it.userId to it.enabled })
+    }
+    val socialProfile: Flow<SocialProfile?> get() = database.socialProfileDao().observe().map { it?.asSocialProfile() }
+    fun profilePhotoFile(name: String): File = photos.file(PhotoDirectory.PROFILE, name)
 
     suspend fun initialize() = locked {
         photos.ensureDirectories()
         if (photos.eraseMarker.exists()) finishErase()
         photos.removeOrphans(PhotoDirectory.PLOGGING, dao.ploggingPhotos().toSet())
         photos.removeOrphans(PhotoDirectory.REPORTS, dao.reportPhotos().toSet())
+        photos.removeOrphans(PhotoDirectory.PROFILE,
+            database.socialProfileDao().get()?.photoName?.let { setOf(it) } ?: emptySet())
+    }
+
+    suspend fun socialProfileNow(): SocialProfile? = locked { database.socialProfileDao().get()?.asSocialProfile() }
+
+    /** The chosen photo is always stored privately first; consent is enforced by the caller before upload. */
+    suspend fun saveProfilePhoto(userId: String, uri: Uri): String = locked {
+        val socialDao = database.socialProfileDao()
+        val old = socialDao.get()
+        val name = photos.importPhoto(uri, PhotoDirectory.PROFILE)
+        try {
+            socialDao.save(SocialProfileEntity(userId = userId, photoName = name,
+                isPublic = old?.takeIf { it.userId == userId }?.isPublic ?: false))
+        } catch (error: Exception) {
+            withContext(NonCancellable) { photos.delete(PhotoDirectory.PROFILE, name) }
+            throw error
+        }
+        val obsolete = old?.photoName
+        if (obsolete != null && obsolete != name) photos.delete(PhotoDirectory.PROFILE, obsolete)
+        name
+    }
+
+    suspend fun setSocialVisibility(userId: String, isPublic: Boolean): SocialProfile = locked {
+        val socialDao = database.socialProfileDao()
+        val old = socialDao.get()
+        val photoName = old?.takeIf { it.userId == userId }?.photoName
+        socialDao.save(SocialProfileEntity(userId = userId, photoName = photoName, isPublic = isPublic))
+        if (old != null && old.userId != userId) old.photoName?.let { photos.delete(PhotoDirectory.PROFILE, it) }
+        SocialProfile(userId, photoName, isPublic)
     }
 
     suspend fun windowSeconds(): Int = locked { dao.settings()?.detectionWindowSeconds ?: 30 }
 
     suspend fun saveWindow(seconds: Int) = locked {
         require(seconds in 15..120)
-        dao.saveSettings(LocalSettingsEntity(detectionWindowSeconds = seconds))
+        dao.saveSettings((dao.settings() ?: LocalSettingsEntity()).copy(detectionWindowSeconds = seconds))
+    }
+
+    suspend fun saveCityPreferences(setupSeen: Boolean, photoAi: PhotoAiPreference?) = locked {
+        database.withTransaction {
+            if (setupSeen) dao.saveSettings((dao.settings() ?: LocalSettingsEntity()).copy(citySetupSeen = true))
+            if (photoAi != null) dao.savePhotoAiPreference(photoAi)
+        }
     }
 
     suspend fun saveSegment(segment: DetectedSegment) = locked {
@@ -122,7 +173,9 @@ class LocalRepository(
             dao.deletePlogging()
             dao.deleteReports()
             dao.deleteSettings()
+            dao.deletePhotoAiPreferences()
             database.profileDao().delete()
+            database.socialProfileDao().delete()
         }
         check(photos.eraseMarker.delete()) { "El borrado debe completarse al volver a abrir la app." }
     }
@@ -159,6 +212,7 @@ class LocalRepository(
 
     companion object {
         val TABLES = listOf("health_profile", "transport_segments", "plogging_entries", "urban_reports",
-            "local_settings", "activity_sessions", "route_points", "session_segments", "city_publications")
+            "local_settings", "activity_sessions", "route_points", "session_segments", "city_publications",
+            "social_profile", "photo_ai_preferences")
     }
 }

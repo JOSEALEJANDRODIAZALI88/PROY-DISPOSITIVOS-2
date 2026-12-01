@@ -46,7 +46,8 @@ class LocalStorageTest {
 
     private fun open() {
         database = Room.databaseBuilder(context, HealthDatabase::class.java, name)
-            .addMigrations(HealthDatabase.MIGRATION_1_2, HealthDatabase.MIGRATION_2_3).build()
+            .addMigrations(HealthDatabase.MIGRATION_1_2, HealthDatabase.MIGRATION_2_3,
+                HealthDatabase.MIGRATION_3_4, HealthDatabase.MIGRATION_4_5).build()
         photos = PrivatePhotoStore(context, root)
         repository = LocalRepository(database, photos, context.getDatabasePath(name))
     }
@@ -79,13 +80,35 @@ class LocalStorageTest {
             execSQL("INSERT INTO health_profile VALUES (1, 70.5, 175.0, 25, 'UNSPECIFIED', 123)")
             close()
         }
-        migration.runMigrationsAndValidate(name, 3, true, HealthDatabase.MIGRATION_1_2, HealthDatabase.MIGRATION_2_3).use { db ->
+        migration.runMigrationsAndValidate(name, 5, true, HealthDatabase.MIGRATION_1_2, HealthDatabase.MIGRATION_2_3,
+            HealthDatabase.MIGRATION_3_4, HealthDatabase.MIGRATION_4_5).use { db ->
             db.query("SELECT weightKg FROM health_profile WHERE id = 1").use {
                 assertTrue(it.moveToFirst())
                 assertEquals(70.5, it.getDouble(0), 0.001)
             }
-            LocalRepository.TABLES.forEach { table -> db.query("SELECT * FROM `$table`").close() }
+            LocalRepository.TABLES.filterNot { it == "health_profile" }.forEach { table ->
+                db.query("SELECT * FROM `$table`").use { cursor -> assertFalse("$table debe empezar vacía", cursor.moveToNext()) }
+            }
         }
+    }
+
+    @Test fun migrationKeepsOldSettingsAndLeavesAiOffUntilExplicitlyEnabled() = runBlocking {
+        database.close()
+        migration.createDatabase(name, 4).use { db ->
+            db.execSQL("INSERT INTO local_settings VALUES (1, 85)")
+        }
+        open()
+        assertEquals(85, repository.windowSeconds())
+        assertEquals(CityPreferences(), repository.cityPreferences.first())
+        repository.saveCityPreferences(true, PhotoAiPreference("account-a", true))
+        repository.saveCityPreferences(false, PhotoAiPreference("account-b", false))
+        repository.saveWindow(60)
+        database.close()
+        open()
+        assertEquals(60, repository.windowSeconds())
+        assertEquals(CityPreferences(true, mapOf("account-a" to true, "account-b" to false)), repository.cityPreferences.first())
+        repository.eraseAll()
+        assertEquals(CityPreferences(), repository.cityPreferences.first())
     }
 
     @Test fun allModulesPersistAfterDatabaseReopen() = runBlocking {

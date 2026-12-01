@@ -16,7 +16,8 @@ open class PaceFitApplication : Application() {
     open val dataRoot get() = java.io.File(filesDir, "pacefit")
     val database: HealthDatabase by lazy {
         Room.databaseBuilder(this, HealthDatabase::class.java, databaseName)
-            .addMigrations(HealthDatabase.MIGRATION_1_2, HealthDatabase.MIGRATION_2_3)
+            .addMigrations(HealthDatabase.MIGRATION_1_2, HealthDatabase.MIGRATION_2_3,
+                HealthDatabase.MIGRATION_3_4, HealthDatabase.MIGRATION_4_5)
             .build()
     }
     val healthRepository: HealthRepository by lazy {

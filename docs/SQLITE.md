@@ -17,7 +17,8 @@ En la instalación Android del usuario actual:
 │   ├── erase.pending          # solo durante un borrado, para recuperarlo
 │   └── photos/
 │       ├── plogging/<UUID>.jpg
-│       └── reports/<UUID>.jpg
+│       ├── reports/<UUID>.jpg
+│       └── profile/<UUID>.jpg
 └── no_backup/
     ├── pacefit-session.enc    # tokens cifrados; clave en Android Keystore
     ├── pacefit-account-delete.request  # solo si se pidió eliminar cuenta
@@ -25,17 +26,18 @@ En la instalación Android del usuario actual:
 ```
 
 En un dispositivo típico `<dataDir>` es `/data/user/0/com.pacefit.ai`.
-La pantalla **Perfil → Ajustes → Avanzado → Ver tablas SQLite y directorios**
-muestra las rutas reales, sin asumir un usuario concreto.
+Las tablas y rutas internas se consultan con Android Studio; la app muestra los
+datos en sus pantallas correspondientes.
 No se usa la caché ni un directorio público para las fotos persistentes.
 No se necesitan permisos de almacenamiento ni `MANAGE_EXTERNAL_STORAGE`.
 
 Cerrar/reabrir la app o reiniciar el teléfono no borra estos archivos.
 Desinstalar, borrar datos desde Android o confirmar el borrado en la app sí elimina los datos locales.
-No hay sincronización de salud ni rutas. Solo los registros urbanos publicados expresamente
-tienen una copia remota; borrar su copia local no borra la publicación.
+No hay sincronización de salud ni rutas. Las fotos de perfil y los registros urbanos solo
+tienen una copia remota si se autoriza compartirlos. Borrar la copia local de un registro
+urbano no borra su publicación.
 
-## Nueve tablas del esquema 3
+## Once tablas del esquema 5
 
 | Tabla | Contenido |
 |---|---|
@@ -43,26 +45,18 @@ tienen una copia remota; borrar su copia local no borra la publicación.
 | `transport_segments` | Ventanas GPS, metros estimados, velocidad media, pasos opcionales, actividad indicada, clasificación y elegibilidad deportiva. |
 | `plogging_entries` | Cantidad confirmada, puntos locales, coordenadas, nombre de foto y fecha. |
 | `urban_reports` | Categoría confirmada, descripción opcional, coordenadas, foto, resuelto y fecha. |
-| `local_settings` | Ventana del detector (15–120 s), clave 1; por defecto 30 s. |
+| `local_settings` | Ventana del detector (15–120 s, por defecto 30 s) y confirmación de la configuración inicial de Ciudad, clave 1. |
 | `activity_sessions` | Inicio, fin, estado y tiempo activo acumulado; solo una sesión abierta. |
 | `route_points` | Puntos de ruta: fecha, coordenadas, precisión, velocidad, altitud/barómetro opcionales; FK a sesión. |
 | `session_segments` | Vincula las ventanas clasificadas con su sesión; FK a segmento/sesión. |
 | `city_publications` | Asociación del registro local con su publicación/propietario remoto, sin duplicar puntos. |
+| `social_profile` | Foto de perfil local y última visibilidad guardada, asociadas a la cuenta propietaria. |
+| `photo_ai_preferences` | Elección de sugerencias automáticas de Gemini, local y por cuenta. La ausencia de elección equivale a no autorizar el envío. |
 
 `app/schemas/com.pacefit.ai.data.HealthDatabase/1.json` conserva el esquema inicial.
-`2.json` conserva la entrega local. `3.json` incorpora sesiones/rutas/publicaciones.
-`MIGRATION_1_2` y `MIGRATION_2_3` crean tablas sin borrar los registros existentes;
-no hay migración destructiva.
-
-## Consultar desde el teléfono
-
-1. Abre **Perfil → Ajustes → Avanzado → Ver tablas SQLite y directorios**.
-2. Desliza los nombres de tablas y elige una.
-3. Pulsa **Actualizar tabla** después de editar datos en otra pestaña.
-4. Verás columnas, cantidad total y hasta 50 filas. La tabla se desplaza horizontalmente.
-
-El visor es de solo lectura y usa una lista cerrada de tablas. No ejecuta SQL escrito por el usuario
-ni exporta automáticamente información de salud.
+`2.json` conserva la entrega local. `3.json` incorpora sesiones, rutas y publicaciones;
+`4.json` incorpora `social_profile`; `5.json` añade las preferencias de Ciudad.
+Las migraciones conservan los registros existentes.
 
 ## Consultar desde Android Studio
 
@@ -91,15 +85,16 @@ y evita compartir información real de salud o coordenadas.
 
 ## Fotos, consistencia y borrado
 
-- El selector concede acceso solo a la imagen elegida. Puede conservarse permiso de lectura de ese
-  documento para recuperar el borrador; las copias guardadas no dependen de que el proveedor conserve el original.
+- El selector de fotos de Android concede acceso solo a la imagen elegida; en versiones sin
+  selector se abre Archivos. El borrador usa ese acceso temporal y la copia guardada no depende
+  del archivo original.
 - Se admiten imágenes decodificables hasta 20 MB; se reduce el lado mayor a como máximo 1600 px
   y se vuelve a codificar en JPEG calidad 80. Se respeta la orientación y no se copia EXIF.
 - La vista previa no conserva una segunda copia en la caché de imágenes. Las copias temporales
   para IA se eliminan al terminar y se limpian al iniciar tras una interrupción.
 - Un nombre UUID evita reutilizar nombres originales y rutas arbitrarias. La tabla guarda solo el nombre.
 - Si falla la inserción, se elimina la nueva copia. Al iniciar se eliminan fotos privadas sin referencias.
-- El borrado completo crea primero `erase.pending`, elimina las copias privadas y borra las nueve tablas
+- El borrado completo crea primero `erase.pending`, elimina las copias privadas y borra los registros de las once tablas
   en una transacción SQLite. Si se interrumpe, se reintenta antes de acceder al almacenamiento.
 - El borrado excluye originales del selector y archivos ajenos. No promete eliminación forense
   de bloques flash, WAL o respaldos previos externos.
