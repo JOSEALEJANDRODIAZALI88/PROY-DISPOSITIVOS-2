@@ -36,6 +36,7 @@ class ForegroundMovementMonitor(
     private val onStatus: (String) -> Unit,
     private val onFix: (Location, Double, Double?) -> Unit = { _, _, _ -> },
     private val onSteps: (Long) -> Unit = {},
+    private val onPendingSegment: (DetectedSegment?) -> Unit = {},
 ) : LocationListener, SensorEventListener {
     private val locations = context.getSystemService(LocationManager::class.java)
     private val sensors = context.getSystemService(SensorManager::class.java)
@@ -51,6 +52,7 @@ class ForegroundMovementMonitor(
     private var gravity = SensorManager.GRAVITY_EARTH.toDouble()
     private var aboveThreshold = false
     private var lastStepNanos: Long? = null
+    private var detectedSteps = 0L
     private var running = false
     private var pressure: Double? = null
 
@@ -96,7 +98,10 @@ class ForegroundMovementMonitor(
         gravity = SensorManager.GRAVITY_EARTH.toDouble()
         aboveThreshold = false
         lastStepNanos = null
+        detectedSteps = 0L
     }
+
+    fun finishSegment(): DetectedSegment? = detector.finish()
 
     override fun onLocationChanged(location: Location) {
         if (!running) return
@@ -105,26 +110,31 @@ class ForegroundMovementMonitor(
             !location.longitude.isFinite() || location.longitude !in -180.0..180.0 ||
             SystemClock.elapsedRealtime() - location.elapsedRealtimeNanos / 1_000_000 !in 0L..15_000L
         ) {
-            detector.reset()
-            previous = null
             onStatus("Esperando una ubicación reciente con precisión de 20 m o mejor.")
             return
         }
         val previousLocation = previous
         previous = location
-        val speed = if (location.hasSpeed()) location.speed.toDouble() * 3.6 else {
-            val gap = previousLocation?.let { (location.elapsedRealtimeNanos - it.elapsedRealtimeNanos) / 1e9 }
-            if (previousLocation == null || gap == null || gap !in 1.0..15.0) return
-            previousLocation.distanceTo(location) / gap * 3.6
-        }
+        val gap = previousLocation?.let { (location.elapsedRealtimeNanos - it.elapsedRealtimeNanos) / 1e9 }
+        val displacement = previousLocation?.takeIf { gap != null && gap in 0.001..15.0 }
+            ?.distanceTo(location)?.toDouble()
+        if (previousLocation != null && displacement == null) detector.finish()?.let(onSegment)
+        val speed = if (location.hasSpeed()) location.speed.toDouble() * 3.6
+            else if (displacement != null && gap != null) displacement / gap * 3.6 else 0.0
         if (!speed.isFinite() || speed !in 0.0..250.0) {
-            detector.reset(); previous = null; onStatus("Lectura de velocidad no válida; esperando GPS."); return
+            detector.reset()
+            previous = null
+            onPendingSegment(null)
+            onStatus("Lectura de velocidad no válida; esperando GPS.")
+            return
         }
         onReading(speed, steps != null)
         onFix(location, speed, pressure)
         detector.add(MovementReading(
-            location.time, location.elapsedRealtimeNanos / 1_000_000, speed, steps, activity(),
+            location.time, location.elapsedRealtimeNanos / 1_000_000, speed,
+            if (registeredAccelerometer || registeredStepDetector) detectedSteps else steps, activity(), displacement,
         ))?.let(onSegment)
+        onPendingSegment(detector.pending())
     }
 
     override fun onSensorChanged(event: SensorEvent) {
@@ -135,7 +145,7 @@ class ForegroundMovementMonitor(
         if (registeredStepDetector && event.sensor.type == Sensor.TYPE_STEP_DETECTOR &&
             event.values.firstOrNull() == 1f
         ) {
-            onSteps(1L)
+            countStep()
         }
         if (event.sensor.type == Sensor.TYPE_STEP_COUNTER) {
             val reading = event.values.firstOrNull()?.takeIf { it.isFinite() && it >= 0 }?.toLong()
@@ -163,13 +173,19 @@ class ForegroundMovementMonitor(
         val previous = lastStepNanos
         if (previous == null || timestamp - previous >= 280_000_000L) {
             lastStepNanos = timestamp
-            onSteps(1L)
+            countStep()
         }
+    }
+
+    private fun countStep() {
+        detectedSteps++
+        onSteps(1L)
     }
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
     override fun onProviderDisabled(provider: String) {
-        detector.reset()
+        detector.finish()?.let(onSegment)
         previous = null
+        onPendingSegment(null)
         onStatus("GPS desactivado. No se están generando tramos.")
     }
     override fun onProviderEnabled(provider: String) = Unit

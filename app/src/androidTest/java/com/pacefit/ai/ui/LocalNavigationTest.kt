@@ -26,6 +26,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.pacefit.ai.MainActivity
 import com.pacefit.ai.PaceFitApplication
 import com.pacefit.ai.data.RoutePointEntity
+import com.pacefit.ai.domain.ActivityHint
+import com.pacefit.ai.domain.DetectedSegment
+import com.pacefit.ai.domain.TransportClass
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.first
@@ -226,6 +229,21 @@ class LocalNavigationTest {
         Assert.assertNull(runBlocking { app.activityRepository.unfinished() })
     }
 
+    @Test fun historyShowsOnlyWalkingMeters() {
+        runBlocking {
+            val session = app.activityRepository.start()
+            val start = session.startedAt
+            app.activityRepository.segment(session.id, DetectedSegment(
+                start, start + 5_000, 3.5, 2.52, 5, ActivityHint.UNKNOWN, TransportClass.ACTIVE))
+            app.activityRepository.segment(session.id, DetectedSegment(
+                start + 5_000, start + 10_000, 50.0, 36.0, 0, ActivityHint.UNKNOWN, TransportClass.VEHICLE))
+            app.activityRepository.change(session.id, "FINISHED")
+        }
+        compose.onNodeWithText("Actividad", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Mis actividades").performScrollTo().performClick()
+        compose.onNodeWithText("3,5 m a pie").assertExists()
+    }
+
     @Test fun recordingDistanceUpdatesBeforeAnyTransportSegmentCloses() {
         val session = runBlocking { app.activityRepository.start() }
         compose.onNodeWithText("Actividad", useUnmergedTree = true).performClick()
@@ -246,7 +264,7 @@ class LocalNavigationTest {
         addFix(40, 0.02)
         addFix(50, 0.021)
         waitForDistance("334,0 m")
-        compose.onNodeWithText("0,0 m a pie confirmados").assertExists()
+        compose.onNodeWithText("0,0 m a pie").assertExists()
     }
 
     @Test fun enlargedMapKeepsPrimaryActionsReachableWithoutRecording() {

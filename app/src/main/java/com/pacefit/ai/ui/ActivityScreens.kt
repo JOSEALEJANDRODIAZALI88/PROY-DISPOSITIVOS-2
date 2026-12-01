@@ -75,11 +75,14 @@ fun ActivityScreen(viewModel: ActivityViewModel, local: LocalViewModel, location
                     "PAUSED" -> "Actividad en pausa"
                     else -> "Actividad interrumpida"
                 }, style = MaterialTheme.typography.titleMedium, color = PaceColors.Accent)
-                Text("${decimal(routeMeters)} m",
-                     style = MaterialTheme.typography.displaySmall)
-                Text("Distancia del recorrido por GPS", color = PaceColors.Muted)
-                Text("${decimal(segments.filter { it.includedInMetrics }.sumOf { it.distanceMeters })} m a pie confirmados",
-                    color = PaceColors.Muted)
+                val confirmed = segments.filter { it.includedInMetrics }.sumOf { it.distanceMeters }
+                val lastSavedEnd = segments.maxOfOrNull { it.endedAt } ?: Long.MIN_VALUE
+                val pending = recording.takeIf { it.running && it.sessionId == current.id }?.pendingSegment
+                    ?.takeIf { it.includedInMetrics && it.startedAt >= lastSavedEnd }
+                Text("${decimal(confirmed + (pending?.distanceMeters ?: 0.0))} m a pie",
+                    style = MaterialTheme.typography.displaySmall)
+                Text("${decimal(routeMeters)} m", color = PaceColors.Muted)
+                Text("Recorrido total por GPS", color = PaceColors.Muted)
                 Text(duration(current.durationMillis), style = MaterialTheme.typography.headlineSmall)
                 if (recording.running) Text(recording.status, style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted)
             }
@@ -120,6 +123,7 @@ fun ActivityScreen(viewModel: ActivityViewModel, local: LocalViewModel, location
 @Composable
 fun ActivityHistory(viewModel: ActivityViewModel, detail: (String) -> Unit) {
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
+    val walkingDistances by viewModel.walkingDistances.collectAsStateWithLifecycle()
     var shown by rememberSaveable { mutableIntStateOf(20) }
     var dayKey by rememberSaveable { mutableStateOf<Long?>(null) }
     val days = remember(sessions) { sessions.map { historyDay(it.startedAt) }.distinct().sortedDescending() }
@@ -130,7 +134,9 @@ fun ActivityHistory(viewModel: ActivityViewModel, detail: (String) -> Unit) {
     Page("") {
         HistoryDates(days, day) { dayKey = it?.toEpochDay(); shown = 20 }
         if (sessions.isEmpty()) Notice("Aún no has registrado actividades. Empieza una desde Actividad.")
-        visible.take(shown).forEach { session -> SessionCard(session) { detail(session.id) } }
+        visible.take(shown).forEach { session ->
+            SessionCard(session, walkingDistances[session.id] ?: 0.0) { detail(session.id) }
+        }
         if (visible.size > shown) OutlinedButton({ shown += 20 }) { Text("Mostrar más actividades") }
     }
 }
@@ -150,8 +156,9 @@ fun ActivityDetail(id: String, viewModel: ActivityViewModel) {
         else {
             SurfaceCard {
                 Text("${duration(session.durationMillis)} de actividad", style = MaterialTheme.typography.titleLarge)
+                Text("${decimal(segments.filter { it.includedInMetrics }.sumOf { it.distanceMeters })} m a pie",
+                    style = MaterialTheme.typography.titleLarge)
                 Text("${decimal(routeMeters)} m de recorrido por GPS")
-                Text("${decimal(segments.filter { it.includedInMetrics }.sumOf { it.distanceMeters })} m a pie")
                 Text("${decimal(segments.filter { !it.includedInMetrics }.sumOf { it.distanceMeters })} m excluidos de métricas deportivas")
                 Text("${route.size} ubicaciones precisas · ${segments.size} tramos")
             }
@@ -175,11 +182,12 @@ fun ActivityDetail(id: String, viewModel: ActivityViewModel) {
 }
 
 @Composable
-fun SessionCard(session: ActivitySessionEntity, open: () -> Unit) {
+fun SessionCard(session: ActivitySessionEntity, walkingMeters: Double, open: () -> Unit) {
     OutlinedCard(onClick = open, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(formatDate(session.startedAt), fontWeight = FontWeight.Bold)
             Text("${duration(session.durationMillis)} · ${if (session.endedAt == null) "En curso" else "Finalizada"}")
+            Text("${decimal(walkingMeters)} m a pie")
             Text("Ver ruta y transporte →", color = MaterialTheme.colorScheme.primary)
         }
     }

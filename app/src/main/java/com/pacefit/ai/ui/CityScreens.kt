@@ -42,8 +42,13 @@ import com.pacefit.ai.ui.theme.PaceColors
 import org.osmdroid.util.GeoPoint
 
 @Composable
-fun CityHub(create: (Boolean) -> Unit, history: () -> Unit, location: MapLocationViewModel, locate: () -> Unit) {
+fun CityHub(local: LocalViewModel, cloud: CloudViewModel, create: (Boolean) -> Unit,
+    history: () -> Unit, location: MapLocationViewModel, locate: () -> Unit) {
     val position by location.state.collectAsStateWithLifecycle()
+    val state by local.state.collectAsStateWithLifecycle()
+    val session by cloud.session.collectAsStateWithLifecycle()
+    val remote by cloud.state.collectAsStateWithLifecycle()
+    val accountId = session?.userId?.takeIf { remote.hasCommunityName(it) }
     ObserveMapLocation(location)
     val mapHeight = if (LocalDensity.current.fontScale > 1.4f) 360.dp else 320.dp
     Page("") {
@@ -51,6 +56,26 @@ fun CityHub(create: (Boolean) -> Unit, history: () -> Unit, location: MapLocatio
             initialCenter = GeoPoint(-16.4897, -68.1193))
         MenuCard(Icons.Outlined.Eco, "Recoger residuos", "Guarda una foto y marca el lugar") { create(true) }
         MenuCard(Icons.Outlined.ReportProblem, "Reportar un problema", "Avisa de basura, baches o iluminación") { create(false) }
+        if (cloud.configured) SurfaceCard {
+            val checked = accountId != null && state.cityPreferences.photoAi[accountId] == true
+            Row(Modifier.fillMaxWidth().toggleable(
+                value = checked,
+                enabled = accountId != null && state.loaded && !state.busy && !state.storageError,
+                role = Role.Switch,
+                onValueChange = { enabled ->
+                    accountId?.let { local.saveCityPreferences(false, PhotoAiPreference(it, enabled)) }
+                }
+            ), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Clasificar fotos con IA", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Switch(checked = checked, onCheckedChange = null, enabled = accountId != null)
+            }
+            Text(when {
+                session == null -> "Inicia sesión para activar las sugerencias."
+                accountId == null -> "Configura tu nombre en Perfil para activar las sugerencias."
+                else -> AutoPhotoAiDescription
+            }, style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted)
+        }
         GroupCard {
             GroupRow(Icons.AutoMirrored.Outlined.List, "Mis registros", "Tus recogidas y avisos", history)
         }

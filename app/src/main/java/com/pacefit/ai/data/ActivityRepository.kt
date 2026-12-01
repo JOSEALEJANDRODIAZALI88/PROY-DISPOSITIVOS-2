@@ -39,10 +39,18 @@ data class RoutePointEntity(
     indices = [Index("sessionId")])
 data class SessionSegmentEntity(@PrimaryKey val segmentId: String, val sessionId: String)
 
+data class WalkingDistance(val sessionId: String, val meters: Double)
+
 @Dao
 interface ActivityDao {
     @Query("SELECT * FROM activity_sessions ORDER BY startedAt DESC")
     fun sessions(): Flow<List<ActivitySessionEntity>>
+    @Query("""
+        SELECT s.sessionId AS sessionId, SUM(t.distanceMeters) AS meters
+        FROM session_segments s JOIN transport_segments t ON t.id = s.segmentId
+        WHERE t.includedInMetrics = 1 GROUP BY s.sessionId
+    """)
+    fun walkingDistances(): Flow<List<WalkingDistance>>
     @Query("SELECT * FROM activity_sessions WHERE endedAt IS NULL LIMIT 1")
     suspend fun unfinished(): ActivitySessionEntity?
     @Query("SELECT * FROM activity_sessions WHERE id = :id")
@@ -61,6 +69,7 @@ interface ActivityDao {
 
 class ActivityRepository(private val database: HealthDatabase, private val local: LocalRepository) {
     val sessions get() = database.activityDao().sessions()
+    val walkingDistances get() = database.activityDao().walkingDistances()
     fun points(id: String) = database.activityDao().points(id)
     fun segments(id: String) = database.activityDao().segments(id)
     suspend fun recoverInterrupted() = local.access { database.activityDao().interrupt() }

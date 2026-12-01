@@ -16,6 +16,7 @@ import com.pacefit.ai.MainActivity
 import com.pacefit.ai.PaceFitApplication
 import com.pacefit.ai.R
 import com.pacefit.ai.domain.ActivityHint
+import com.pacefit.ai.domain.DetectedSegment
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +25,8 @@ import kotlinx.coroutines.flow.update
 
 data class RecordingState(val sessionId: String? = null, val running: Boolean = false,
     val speedKmh: Double? = null, val status: String = "Lista para salir", val error: String? = null,
-    val steps: Long? = null, val stepCounterAvailable: Boolean = false)
+    val steps: Long? = null, val stepCounterAvailable: Boolean = false,
+    val pendingSegment: DetectedSegment? = null)
 
 object ActivityRecording {
     internal val mutable = MutableStateFlow(RecordingState())
@@ -108,7 +110,10 @@ class ActivityRecordingService : Service() {
                                  if (state.sessionId == current.id && state.running)
                                      state.copy(steps = (state.steps ?: 0L) + delta)
                                  else state
-                             } })
+                              } },
+                             onPendingSegment = { segment ->
+                                 ActivityRecording.mutable.update { it.copy(pendingSegment = segment) }
+                             })
                         val previousSteps = ActivityRecording.state.value.takeIf { it.sessionId == current.id }?.steps
                         ActivityRecording.mutable.value = RecordingState(current.id, true,
                             status = "Esperando GPS preciso…", steps = previousSteps)
@@ -129,14 +134,16 @@ class ActivityRecordingService : Service() {
                 "HINT" -> hint = requestedHint
                 "PAUSE" -> {
                     val wasRunning = monitor != null
-                    monitor?.stop(); monitor = null; ticker?.cancel()
+                    stopAndSaveSegment()
                     if (wasRunning) persistTime("PAUSED")
-                    ActivityRecording.mutable.update { it.copy(running = false, speedKmh = null, status = "En pausa") }
+                    ActivityRecording.mutable.update {
+                        it.copy(running = false, speedKmh = null, pendingSegment = null, status = "En pausa")
+                    }
                     notify("En pausa · continúa desde la app")
                 }
                 "FINISH" -> {
                     val wasRunning = monitor != null
-                    monitor?.stop(); monitor = null; ticker?.cancel()
+                    stopAndSaveSegment()
                     if (session == null) session = app.activityRepository.unfinished()
                     session?.let { session = app.activityRepository.change(it.id, "FINISHED",
                         if (wasRunning) elapsed() else 0) }
@@ -153,6 +160,14 @@ class ActivityRecordingService : Service() {
         val elapsed = (now - lastTick).coerceAtLeast(0)
         lastTick = now
         return elapsed
+    }
+    private suspend fun stopAndSaveSegment() {
+        val segment = monitor?.finishSegment()
+        monitor?.stop()
+        monitor = null
+        ticker?.cancel()
+        val id = session?.id ?: return
+        if (segment != null) app.activityRepository.segment(id, segment)
     }
     private suspend fun persistTime(state: String) {
         session?.let { session = app.activityRepository.change(it.id, state, elapsed()) }
@@ -174,7 +189,10 @@ class ActivityRecordingService : Service() {
         monitor?.stop()
         ticker?.cancel()
         if (ActivityRecording.state.value.running) {
-            ActivityRecording.mutable.update { it.copy(running = false, speedKmh = null, status = "Actividad interrumpida; continúa desde la app.") }
+            ActivityRecording.mutable.update {
+                it.copy(running = false, speedKmh = null, pendingSegment = null,
+                    status = "Actividad interrumpida; continúa desde la app.")
+            }
             session?.let { app.recordInterruption(it.id, elapsed()) }
         }
         scope.cancel()

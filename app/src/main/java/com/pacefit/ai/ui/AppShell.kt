@@ -211,7 +211,7 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                 composable("activity/history") { ActivityHistory(activity) { nav.navigate("activity/$it") } }
                 composable("activity/{id}") { entry -> ActivityDetail(entry.arguments?.getString("id").orEmpty(), activity) }
                 composable("city") {
-                    CityHub({ newCity(it) }, { nav.navigate("city/local") }, location, { requestGps("MAP") })
+                    CityHub(local, cloud, { newCity(it) }, { nav.navigate("city/local") }, location, { requestGps("MAP") })
                 }
                 composable("city/new/plogging") { CityWizard(true, local, cloud, location, { requestGps("MAP") }) { nav.popBackStack() } }
                 composable("city/new/report") { CityWizard(false, local, cloud, location, { requestGps("MAP") }) { nav.popBackStack() } }

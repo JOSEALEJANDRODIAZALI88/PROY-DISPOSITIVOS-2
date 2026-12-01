@@ -12,8 +12,11 @@ import kotlinx.coroutines.launch
 class ActivityViewModel(application: Application) : AndroidViewModel(application) {
     private val app get() = getApplication<PaceFitApplication>()
     val sessions = app.activityRepository.sessions.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val walkingDistances = app.activityRepository.walkingDistances
+        .map { distances -> distances.associate { it.sessionId to it.meters } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
     val recording = ActivityRecording.state
-    private val mutableHint = MutableStateFlow(ActivityHint.WALK)
+    private val mutableHint = MutableStateFlow(ActivityHint.UNKNOWN)
     val hint = mutableHint.asStateFlow()
     val selectedId = MutableStateFlow<String?>(null)
     val points = selectedId.flatMapLatest { id -> if (id == null) flowOf(emptyList()) else app.activityRepository.points(id) }
