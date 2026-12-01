@@ -1,95 +1,84 @@
-# PaceFit AI — Primera beta
+# PaceFit AI — PF-004 · PF-008 · PF-012 · PF-020
 
-Aplicación Android en español para el proyecto descrito en
-[`recursos/PaceFit_AI_informe_final_Kanban.docx`](recursos/PaceFit_AI_informe_final_Kanban.docx).
+Aplicación Android de orientación de esfuerzo (pendiente) y nutrición local para el contexto de La Paz, con gateway de IA seguro.
 
-**Versión:** `0.1.0-beta.1` · **Ticket entregado:** PF-001 · **Rama:** `primera-version`.
+**No es un dispositivo médico.** Los resultados son estimaciones.
 
-## Qué funciona en esta entrega
+## Tickets implementados
 
-- Navegación entre inicio, perfil y listado informativo de próximos módulos.
-- Crear, consultar, editar y eliminar un perfil de salud en Room.
-- Validar peso, estatura y edad; aceptar coma/punto decimal; sexo opcional.
-- Guardar el perfil de forma local y recuperar los datos al volver a abrir.
-- Sin cuenta, Internet, analítica ni permisos sensibles.
-- Confirmación antes de eliminar; exclusión de backup y transferencia Android.
+| Ticket | Descripción |
+|--------|-------------|
+| **PF-004** | Pendiente y esfuerzo: Tobler (tiempo), Minetti caminar (energía), suavizado 30 m, límites ±0,45, comparación de rutas |
+| **PF-008** | Comidas y alimentos: catálogo local 50–100 ítems con fuente, Room, porciones, historial |
+| **PF-012** | Gateway y asesor: contrato `{task,payload}` → `{ok,data}`, 6 tareas, límite 40/h, modo demo local |
+| **PF-020** | Validación y entrega: pruebas unitarias, matriz, documentación, estructura reproducible |
 
-**Todavía no incluye** GPS, sensores, BLE, cálculos de salud, comidas, Supabase,
-IA, mapa, social, PDF, aclimatación ni dibujo. Están desglosados en
-[`TICKETS.md`](TICKETS.md), con dependencias y criterios de aceptación.
-Las tarjetas de próximos módulos son informativas, no funciones simuladas.
+## Requisitos
 
-## Abrir y compilar
+- Android Studio Hedgehog o superior (o compatible con AGP 8.2)
+- JDK 17
+- Android SDK 34, minSdk 26
+- (Opcional) cuenta Supabase para el gateway real
 
-Requisitos: **JDK 21**, Android SDK **36**, Android Studio y conexión para descargar dependencias.
-La aplicación funciona desde Android 8.0 (API 26); target API 35.
-El wrapper usa Gradle 8.13, AGP 8.13.0 y Kotlin 2.2.10.
-El código fuente y bytecode usan Java 17.
+## Compilar e instalar
 
-Abrir esta carpeta, **no `C:\Users\DIAZ`**, como proyecto Android Studio.
-Configurar el SDK en Android Studio, `ANDROID_HOME` o `local.properties` (ignorado por Git).
+```bash
+# Desde la raíz del proyecto
+./gradlew assembleDebug
+./gradlew testDebugUnitTest
+./gradlew lintDebug
 
-En Windows, desde esta carpeta:
-
-```powershell
-.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+# Windows
+gradlew.bat assembleDebug
+gradlew.bat testDebugUnitTest
 ```
 
-En Linux/macOS:
+APK de depuración: `app/build/outputs/apk/debug/app-debug.apk`
 
-```sh
-./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+Si el wrapper no está generado:
+
+```bash
+gradle wrapper --gradle-version 8.5
 ```
 
-APK: `app/build/outputs/apk/debug/app-debug.apk`.
+## Modo demo vs real (IA)
 
-```powershell
-adb install -r "app/build/outputs/apk/debug/app-debug.apk"
-```
+Por defecto la app usa **modo demostración local**: respuestas simuladas claramente marcadas, sin llamadas de red al modelo.
 
-También se publica un artefacto APK en los workflows de GitHub Actions cuando el build finaliza correctamente.
-La firma debug es solo para desarrollo/beta, **no una publicación de Play Store**.
+Para modo real:
 
-## Pruebas
+1. Desplegar `supabase/functions/ai-gateway`
+2. Ejecutar `supabase/migrations/001_ai_usage.sql`
+3. `supabase secrets set GEMINI_API_KEY=...`
+4. En Ajustes de la app: desactivar demo, pegar URL del proyecto y anon key pública
 
-Unitarias: validación y ViewModel, incluidos errores, edición, guardado y borrado.
-Instrumentadas: creación, actualización, borrado y reapertura de Room.
-
-```powershell
-.\gradlew.bat :app:assembleDebugAndroidTest
-.\gradlew.bat :app:connectedDebugAndroidTest
-```
-
-La segunda orden requiere un dispositivo/emulador conectado.
-Compilar pruebas instrumentadas **no significa ejecutarlas**.
-Resultados y límites reales: [`docs/VERIFICACION.md`](docs/VERIFICACION.md).
+**La clave del modelo nunca va en el APK ni en Git.**
 
 ## Estructura
 
-- `domain/`: perfil y validación sin Android.
-- `data/`: entidad, DAO, base Room y repositorio.
-- `ui/`: estado con ViewModel/StateFlow y pantallas Compose.
-- `PaceFitApplication`: una base de datos por proceso.
-- `app/schemas/`: esquema Room versionado; cambios futuros requieren migraciones.
+```
+PaceFit_AI/
+├── app/src/main/java/com/pacefit/ai/
+│   ├── presentation/   # Compose UI
+│   ├── domain/         # Modelos y EffortCalculator
+│   ├── data/           # Repositorios y catálogos
+│   ├── database/       # Room
+│   ├── network/        # AiGateway
+│   └── core/
+├── app/src/test/       # JUnit (Tobler, Minetti, porciones)
+├── supabase/           # Edge Function + migración
+└── docs/               # Instalación, arquitectura, matriz de pruebas
+```
 
-## Privacidad de esta beta
+## Documentación
 
-Solo existe un perfil local; no está vinculado a cuentas remotas.
-Peso, estatura, edad y sexo no salen de la aplicación.
-No hay SDK de terceros para telemetría ni permiso Internet en el manifiesto.
-Se deshabilitan backup y transferencia de datos; un dispositivo comprometido no está
-protegido por estas medidas. Room no aporta cifrado adicional de base de datos.
-No se afirma borrado forense del almacenamiento al eliminar el perfil.
+- [INSTALACION.md](docs/INSTALACION.md)
+- [ARQUITECTURA.md](docs/ARQUITECTURA.md)
+- [VERIFICACION.md](docs/VERIFICACION.md)
+- [MATRIZ_PRUEBAS.md](docs/MATRIZ_PRUEBAS.md)
+- [CONFIGURACION_SUPABASE.md](docs/CONFIGURACION_SUPABASE.md)
+- [FUENTES_NUTRICIONALES.md](docs/FUENTES_NUTRICIONALES.md)
 
-Desinstalar o borrar los datos de la app elimina su almacenamiento local.
-No se solicitan claves de Supabase/Gemini porque esas integraciones siguen pendientes.
-La app orientará, no diagnosticará; este primer ticket no calcula recomendaciones.
+## Licencia académica
 
-## Flujo de tickets
-
-Comenzamos por PF-001 para obtener una base instalable rápidamente.
-Consultar [`TICKETS.md`](TICKETS.md) antes de iniciar otro módulo.
-No se consideran terminadas pruebas de campo ni funcionalidades futuras.
-
-Repositorio objetivo: <https://github.com/JOSEALEJANDRODIAZALI88/PROY-DISPOSITIVOS-2>.
-Este proyecto tiene su propio `.git`; no cambiar el remoto de la carpeta de usuario.
+Proyecto académico Universidad Mayor de San Andrés — INF-254. Uso conforme a las políticas de la materia.

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.PaceFitAI" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#100C0D</item>
+        <item name="android:navigationBarColor">#100C0D</item>
+        <item name="android:windowBackground">#100C0D</item>
+        <item name="android:colorPrimary">#FF5C58</item>
+    </style>
+</resources>
