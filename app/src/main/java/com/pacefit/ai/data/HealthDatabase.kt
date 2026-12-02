@@ -3,6 +3,8 @@ package com.pacefit.ai.data
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
@@ -55,6 +57,45 @@ interface HealthProfileDao {
     suspend fun delete()
 }
 
+@Entity(tableName = "pace_parameters")
+data class PaceParameterEntity(
+    @PrimaryKey val key: String,
+    val label: String,
+    val value: Double,
+    val unit: String,
+    val source: String,
+    val status: String,
+    val updatedAt: Long,
+)
+
+@Entity(tableName = "water_logs")
+data class WaterLogEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val milliliters: Int,
+    val loggedAt: Long,
+)
+
+@Dao
+interface PaceFitModulesDao {
+    @Query("SELECT * FROM pace_parameters ORDER BY label")
+    fun observeParameters(): Flow<List<PaceParameterEntity>>
+
+    @Upsert
+    suspend fun saveParameter(parameter: PaceParameterEntity)
+
+    @Query("DELETE FROM pace_parameters WHERE `key` = :key")
+    suspend fun deleteParameter(key: String)
+
+    @Query("SELECT * FROM water_logs WHERE loggedAt >= :start AND loggedAt < :end ORDER BY loggedAt DESC")
+    fun observeWaterLogs(start: Long, end: Long): Flow<List<WaterLogEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun addWaterLog(log: WaterLogEntity)
+
+    @Query("DELETE FROM water_logs WHERE id = :id")
+    suspend fun deleteWaterLog(id: Long)
+}
+
 /** Public identity is deliberately separate from the private singleton health profile. */
 @Entity(tableName = "social_profile")
 data class SocialProfileEntity(
@@ -83,7 +124,8 @@ interface SocialProfileDao {
     entities = [HealthProfileEntity::class, TransportSegmentEntity::class, PloggingEntity::class,
         UrbanReportEntity::class, LocalSettingsEntity::class, ActivitySessionEntity::class,
         RoutePointEntity::class, SessionSegmentEntity::class, PublicationEntity::class,
-        PendingZoneMeterEntity::class, SocialProfileEntity::class, PhotoAiPreference::class],
+        PendingZoneMeterEntity::class, SocialProfileEntity::class, PhotoAiPreference::class,
+        PaceParameterEntity::class, WaterLogEntity::class],
     version = 6,
     exportSchema = true,
 )
@@ -93,6 +135,7 @@ abstract class HealthDatabase : RoomDatabase() {
     abstract fun activityDao(): ActivityDao
     abstract fun publicationDao(): PublicationDao
     abstract fun socialProfileDao(): SocialProfileDao
+    abstract fun modulesDao(): PaceFitModulesDao
 
     companion object {
         val MIGRATION_5_6 = object : Migration(5, 6) {
@@ -102,6 +145,8 @@ abstract class HealthDatabase : RoomDatabase() {
                 db.execSQL("CREATE TABLE IF NOT EXISTS `pending_zone_meters` (`requestId` TEXT NOT NULL, `latitude` REAL NOT NULL, `longitude` REAL NOT NULL, `meters` REAL NOT NULL, `createdAt` INTEGER NOT NULL, `attempts` INTEGER NOT NULL, PRIMARY KEY(`requestId`))")
                 db.execSQL("CREATE TABLE IF NOT EXISTS `photo_ai_preferences` (`userId` TEXT NOT NULL, `enabled` INTEGER NOT NULL, PRIMARY KEY(`userId`))")
                 db.execSQL("CREATE TABLE IF NOT EXISTS `social_profile` (`id` INTEGER NOT NULL, `userId` TEXT NOT NULL, `photoName` TEXT, `isPublic` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `pace_parameters` (`key` TEXT NOT NULL, `label` TEXT NOT NULL, `value` REAL NOT NULL, `unit` TEXT NOT NULL, `source` TEXT NOT NULL, `status` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`key`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `water_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `milliliters` INTEGER NOT NULL, `loggedAt` INTEGER NOT NULL)")
             }
         }
         val MIGRATION_4_5 = object : Migration(4, 5) {
