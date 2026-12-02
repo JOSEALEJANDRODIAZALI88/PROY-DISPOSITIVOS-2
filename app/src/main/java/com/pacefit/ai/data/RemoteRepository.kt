@@ -35,6 +35,7 @@ data class SharedCityEntry(val id: String, val ownerId: String, val kind: String
     val description: String, val latitude: Double, val longitude: Double, val points: Int,
     val resolved: Boolean, val photoPath: String)
 data class PhotoSuggestion(val label: String, val reason: String, val unsafe: Boolean)
+data class PublicProfileMatch(val userId: String, val displayName: String, val photoName: String?)
 data class ZoneCell(val cellId: String, val week: String, val ownerId: String, val meters: Double, val disputed: Boolean)
 data class ZoneRank(val userId: String, val week: String, val meters: Double, val cells: Int)
 data class ZoneProgress(val cellId: String, val meters: Double)
@@ -295,6 +296,16 @@ class RemoteRepository(context: Context, private val database: HealthDatabase, p
         return ChatMessage(row.getString("id"), session.value?.userId.orEmpty(), text,
             row.getString("created_at"))
     }
+    suspend fun searchPublicProfiles(name: String): List<PublicProfileMatch> {
+        val rows = JSONArray(authorized("/rest/v1/rpc/search_public_profiles", "POST",
+            json(JSONObject().put("p_name", name))))
+        return List(rows.length()) { index ->
+            val row = rows.getJSONObject(index)
+            PublicProfileMatch(row.getString("user_id"), row.getString("display_name"),
+                row.optString("photo_name").takeUnless { row.isNull("photo_name") })
+        }
+    }
+
     suspend fun publicActivity(userId: String): PublicProfileActivity? {
         require(userId.matches(Regex("[0-9a-f-]{36}")))
         val data = JSONArray(authorized("/rest/v1/public_profiles?select=user_id,display_name,photo_name,photo_updated_at,total_points,entries_count&user_id=eq.$userId&limit=1"))
@@ -452,12 +463,8 @@ class RemoteRepository(context: Context, private val database: HealthDatabase, p
                 addZoneMeters(entry)
                 local.zoneSent(entry.requestId)
             } catch (error: RemoteError) {
-                if (error.status == 0 || error.status == 401 || error.status == 403 ||
-                    error.status == 408 || error.status == 429 || error.status >= 500) {
-                    local.zoneFailed(entry.requestId)
-                    throw error
-                }
-                local.zoneSent(entry.requestId)
+                if (error.status != 404) local.zoneFailed(entry.requestId)
+                throw error
             }
         }
         return zoneOwners()

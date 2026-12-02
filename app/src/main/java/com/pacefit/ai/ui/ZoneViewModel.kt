@@ -58,7 +58,12 @@ class ZoneViewModel(application: Application) : AndroidViewModel(application) {
                 throw cancelled
             } catch (error: Exception) {
                 mutable.update { it.copy(busy = false,
-                    error = if (error is RemoteError) error.message else "No se pudieron actualizar las zonas. Revisa tu conexión e inténtalo de nuevo.") }
+                    error = when {
+                        error is RemoteError && error.status == 404 ->
+                            "Zonas aún no está disponible en el servidor. Los metros pendientes siguen guardados en el teléfono."
+                        error is RemoteError -> error.message
+                        else -> "No se pudieron actualizar las zonas. Revisa tu conexión e inténtalo de nuevo."
+                    }) }
             }
         }
     }

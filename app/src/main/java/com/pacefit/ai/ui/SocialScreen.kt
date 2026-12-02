@@ -16,12 +16,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pacefit.ai.data.NearbyRunner
+import com.pacefit.ai.data.PublicProfileMatch
 import com.pacefit.ai.data.SocialMatch
 import com.pacefit.ai.data.SocialRequest
 import com.pacefit.ai.ui.components.PaceButton as Button
 import com.pacefit.ai.ui.components.PaceOutlinedButton as OutlinedButton
 import com.pacefit.ai.ui.theme.PaceColors
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 
 @Composable
 fun SocialScreen(social: SocialViewModel, location: MapLocationViewModel, locate: () -> Unit, account: () -> Unit) {
@@ -68,6 +70,7 @@ fun SocialScreen(social: SocialViewModel, location: MapLocationViewModel, locate
                         style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted)
                 }
 
+                key(session?.userId) { ProfileSearch(social, state) }
                 SectionTitle("Cerca de ti")
                 OutlinedButton({
                     if (position.position == null) locate()
@@ -177,6 +180,76 @@ fun SocialScreen(social: SocialViewModel, location: MapLocationViewModel, locate
                     }
                     Text("Al enviar, el texto se comparte con Google Gemini para moderación. No incluyas datos personales.",
                         style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileSearch(social: SocialViewModel, state: SocialUiState) {
+    var name by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf("") }
+    var attempt by remember { mutableIntStateOf(0) }
+    var results by remember { mutableStateOf<List<PublicProfileMatch>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(query, attempt, state.blocked) {
+        if (query.isBlank()) return@LaunchedEffect
+        results = null
+        failed = false
+        try {
+            results = social.searchProfiles(query)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            failed = true
+        }
+    }
+    SectionTitle("Buscar perfiles")
+    OutlinedTextField(name, {
+        name = it.take(60)
+        query = ""
+        results = null
+        failed = false
+    }, modifier = Modifier.fillMaxWidth(), label = { Text("Nombre público") }, singleLine = true)
+    OutlinedButton({
+        query = name.trim()
+        attempt++
+    }, enabled = name.trim().length >= 2, modifier = Modifier.fillMaxWidth()) {
+        Text("Buscar por nombre")
+    }
+    if (query.isNotBlank()) {
+        val profiles = results
+        when {
+            failed -> Notice("No se pudo buscar perfiles. Intenta de nuevo.", true)
+            profiles == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+            profiles.isEmpty() -> Text("No encontramos perfiles públicos.")
+            else -> profiles.forEach { profile ->
+                key(profile.userId) {
+                    val avatar by produceState<String?>(null, profile.photoName) {
+                        val path = profile.photoName ?: return@produceState
+                        try {
+                            value = social.profileAvatar(path)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            value = null
+                        }
+                    }
+                    SurfaceCard {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            SocialAvatar(avatar, profile.displayName.take(1), 44.dp)
+                            Text(profile.displayName, Modifier.weight(1f))
+                        }
+                        if (state.matches.none { it.userId == profile.userId } &&
+                            state.outgoing.none { it.userId == profile.userId && it.status == "PENDING" } &&
+                            state.blocked.none { it.userId == profile.userId }) {
+                            OutlinedButton({ social.follow(profile.userId) }, enabled = !state.busy) {
+                                Text("Enviar solicitud")
+                            }
+                        }
+                    }
                 }
             }
         }

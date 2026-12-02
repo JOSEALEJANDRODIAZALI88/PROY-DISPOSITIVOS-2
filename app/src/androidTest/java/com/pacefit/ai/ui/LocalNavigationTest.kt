@@ -18,7 +18,6 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.espresso.intent.Intents
-import androidx.test.espresso.intent.Intents.intended
 import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -74,7 +73,7 @@ class LocalNavigationTest {
             intending(hasAction(pickerAction)).respondWith(Instrumentation.ActivityResult(Activity.RESULT_OK,
                 Intent().setData(uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)))
             compose.onNodeWithText("Seleccionar foto de la galería").performScrollTo().performClick()
-            intended(hasAction(pickerAction))
+            compose.waitUntil(20_000) { Intents.getIntents().any { it.action == pickerAction } }
             compose.onNodeWithContentDescription("Vista previa de la foto seleccionada").assertExists()
         } finally { Intents.release() }
     }
