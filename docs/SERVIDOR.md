@@ -7,9 +7,11 @@ El **25/11/2026**, con autorización del propietario, se creó y desplegó **Pac
 - API: <https://ymfypllkcrqwfwihqzpf.supabase.co>.
 - Panel: <https://supabase.com/dashboard/project/ymfypllkcrqwfwihqzpf>.
 - Cuatro migraciones y cuatro Edge Functions desplegadas; bucket `city-photos` privado y cron de retención activo.
-  El 30/11/2026 se prepararon en el repositorio `202611300001_zones.sql` (PF-014),
+  El 30/11/2026 se prepararon en el repositorio `202611300004_zones.sql` (PF-014),
   `202611300002_social.sql`, `202611300003_social_ai_moderation.sql` y la función
-  `social-message`, **sin aplicarlas** todavía al proyecto.
+  `social-message`. Se aplicaron las dos migraciones de Social y se desplegó
+  `social-message` el 01/12/2026. Zonas sigue sin aplicarse: el RPC actual acepta
+  distancias declaradas por el cliente y no es apto para un ranking público.
 - 27 comprobaciones reales por HTTPS aprobadas con tres cuentas desechables propias.
 - Confirmación por correo **activada**, mínimo 10 caracteres. SMTP Gmail guardado;
   recepción real, OTP público, renovación/cierre y limpieza de cuenta aprobados con el asistente

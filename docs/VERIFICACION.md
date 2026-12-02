@@ -1,5 +1,21 @@
 # PaceFit AI — Registro de verificación
 
+## Social en Supabase Free — 01/12/2026
+
+- Aplicadas las migraciones `202611300002` y `202611300003`. `social-message`
+  está activa y rechaza solicitudes sin sesión con HTTP 401; el cliente
+  autenticado no puede invocar directamente la escritura de mensajes moderados.
+- Se confirmó RLS activa en presencia, follows, matches, bloqueos y mensajes.
+  Pasaron `deno check` y 17 pruebas Node. Con dos cuentas desechables se verificó
+  presencia, match mutuo y recepción de un mensaje moderado por Gemini Flash-Lite.
+  Se eliminaron ambas cuentas de prueba.
+- Una segunda prueba en Supabase con tres cuentas desechables confirmó que un
+  tercero no puede leer el chat y que el bloqueo oculta el mensaje y la presencia.
+  Se limpiaron las tres cuentas. Pasaron también las 83 pruebas Python.
+- En `primera-version` pasaron las 63 pruebas unitarias de Android, sin fallos
+  ni omisiones, y `lintDebug` terminó correctamente.
+- Zonas permanece sin desplegar; salud y rutas privadas permanecen en el teléfono.
+
 ## Implementación local PF-013 (comunidad) — 30/11/2026
 
 - Se añadió `supabase/migrations/202611300002_social.sql` con `runner_live`, `blocks`,
@@ -41,7 +57,7 @@
 
 ## Implementación local PF-014 (zonas) — 30/11/2026
 
-- Se añadió la migración preparada `supabase/migrations/202611300001_zones.sql`:
+- Se añadió la migración preparada `supabase/migrations/202611300004_zones.sql`:
   `zone_scores`, registro privado idempotente, `add_zone_meters`, vistas de propietario/ranking
   y RLS. **No se ha aplicado al proyecto Supabase** ni se ha desplegado Edge Function alguna.
 - Room sube a esquema 6 con `pending_zone_meters` y `MIGRATION_3_4`/`MIGRATION_5_6`. `ZonePolicy` divide
