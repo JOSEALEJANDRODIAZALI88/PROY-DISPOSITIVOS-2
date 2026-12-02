@@ -12,6 +12,12 @@
   de Android**, **83 pruebas Python**, **33 pruebas Node** con Gemini simulado
   y `deno check` en las seis Edge Functions. Lint: 0 errores, 31 avisos.
   APK SHA-256: `d7aab0853fc2497fe12cd1f4282e24f6ed80ad6c10664e406d57bbc8c99f3a47`.
+- Android 8 (API 26) y Android 15 (API 35): **49 pruebas instrumentadas
+  aprobadas en cada versión** con ese APK, incluida la migración de Room
+  hasta v9 y la integración con Supabase. En ambas ejecuciones se verificó
+  la eliminación de la cuenta y el avatar de prueba.
+- La suite de Supabase local no llegó a ejecutarse: el entorno no pudo
+  descargar la imagen de PostgREST y Docker se desconectó durante el reintento.
 
 ## Social en Supabase Free — 01/12/2026
 
