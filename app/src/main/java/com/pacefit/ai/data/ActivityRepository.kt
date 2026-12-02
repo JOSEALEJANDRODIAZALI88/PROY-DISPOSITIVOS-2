@@ -64,6 +64,12 @@ interface ActivityDao {
     fun points(id: String): Flow<List<RoutePointEntity>>
     @Query("SELECT t.* FROM transport_segments t JOIN session_segments s ON t.id = s.segmentId WHERE s.sessionId = :id ORDER BY t.startedAt")
     fun segments(id: String): Flow<List<TransportSegmentEntity>>
+    @Query("SELECT * FROM activity_sessions WHERE endedAt IS NOT NULL AND startedAt >= :since ORDER BY startedAt")
+    suspend fun finishedSince(since: Long): List<ActivitySessionEntity>
+    @Query("SELECT * FROM route_points WHERE sessionId = :id ORDER BY timeMillis, id")
+    suspend fun pointsOnce(id: String): List<RoutePointEntity>
+    @Query("SELECT t.* FROM transport_segments t JOIN session_segments s ON t.id = s.segmentId WHERE s.sessionId = :id ORDER BY t.startedAt")
+    suspend fun segmentsOnce(id: String): List<TransportSegmentEntity>
     @Query("UPDATE activity_sessions SET state = 'INTERRUPTED' WHERE endedAt IS NULL AND state = 'ACTIVE'")
     suspend fun interrupt()
     @Query("DELETE FROM activity_sessions") suspend fun deleteAll()

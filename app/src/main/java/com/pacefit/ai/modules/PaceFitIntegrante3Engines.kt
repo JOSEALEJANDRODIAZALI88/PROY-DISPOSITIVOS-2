@@ -2,6 +2,8 @@ package com.pacefit.ai.modules
 
 import android.content.Context
 import com.pacefit.ai.data.PaceParameterEntity
+import com.pacefit.ai.domain.EffortModel
+import com.pacefit.ai.domain.Gait
 import com.pacefit.ai.domain.HealthProfile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -754,12 +756,7 @@ object LaPazRecommendedRoutes {
         return EstimatedRouteStats(minutes = minutes, kcal = kcal, waterExtraMl = waterExtra)
     }
 
-    private fun minettiRunningCost(slope: Double): Double {
-        val i = slope.coerceIn(-0.45, 0.45)
-        val cost = 155.4 * i.pow(5) - 30.4 * i.pow(4) - 43.3 * i.pow(3) +
-                46.3 * i.pow(2) + 19.5 * i + 3.6
-        return max(1.0, cost)
-    }
+    private fun minettiRunningCost(slope: Double): Double = EffortModel.minettiCost(Gait.RUN, slope)
 
     fun haversineMeters(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Int {
         val r = 6_371_000.0
@@ -1131,17 +1128,10 @@ class LaPazStreetGraphProvider : StreetGraphProvider {
     companion object {
         const val GPS_NODE_ID = "user_gps"
 
-        fun minettiWalkingCost(slope: Double): Double {
-            val i = slope.coerceIn(-0.45, 0.45)
-            val cost = 280.5 * i.pow(5) - 58.7 * i.pow(4) - 76.8 * i.pow(3) +
-                    51.9 * i.pow(2) + 19.6 * i + 2.5
-            return max(0.5, cost)
-        }
+        // Una sola fuente de coeficientes (PF-004): domain/EffortModel.kt.
+        fun minettiWalkingCost(slope: Double): Double = EffortModel.minettiCost(Gait.WALK, slope)
 
-        fun toblerSpeedKmh(slope: Double): Double {
-            val s = slope.coerceIn(-0.45, 0.45)
-            return 6.0 * exp(-3.5 * abs(s + 0.05))
-        }
+        fun toblerSpeedKmh(slope: Double): Double = EffortModel.toblerSpeedKmh(slope)
     }
 }
 

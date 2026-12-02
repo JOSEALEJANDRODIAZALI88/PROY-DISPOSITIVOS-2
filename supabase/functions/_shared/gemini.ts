@@ -14,6 +14,7 @@ export const failureMessages = {
   GEMINI_INVALID_RESPONSE: "Google no devolvió una clasificación válida. Clasifica manualmente.",
   AI_QUOTA_UNAVAILABLE: "No se pudo comprobar la cuota local. Clasifica manualmente.",
   AI_USER_QUOTA_EXHAUSTED: "Límite de 40 consultas por hora. Clasifica manualmente.",
+  AI_UNSAFE_OUTPUT: "La respuesta de IA no cumplió la política de seguridad y se descartó. Usa el respaldo de la app.",
 } as const;
 
 export type FailureCode = keyof typeof failureMessages;
@@ -48,7 +49,7 @@ export function providerFailure(status: number, body: unknown): GeminiFailure {
 export const moderationCategories = ["HARASSMENT", "HATE", "SEXUAL", "VIOLENCE",
   "SELF_HARM", "SPAM", "OTHER"] as const;
 
-const thinkingFor = (model: string) => Number(model.split("-")[1]) >= 3
+export const thinkingFor = (model: string) => Number(model.split("-")[1]) >= 3
   ? { thinkingConfig: { thinkingLevel: "LOW" } }
   : model.startsWith("gemini-2.5-") ? { thinkingConfig: { thinkingBudget: 0 } } : {};
 
@@ -158,7 +159,7 @@ export function parseModerationResponse(result: unknown) {
     categories: verdict.categories as string[], reason: verdict.reason.slice(0, 200) };
 }
 
-async function generate(key: string, model: string, body: unknown, request: typeof fetch) {
+export async function generate(key: string, model: string, body: unknown, request: typeof fetch) {
   let response: Response;
   try {
     response = await request(

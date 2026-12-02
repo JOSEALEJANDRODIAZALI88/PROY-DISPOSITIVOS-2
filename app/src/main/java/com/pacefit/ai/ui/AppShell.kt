@@ -173,6 +173,8 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                     route == "heart" -> "Pulso y banda"
                     route == "report" -> "Informe PDF"
                     route == "routes" -> "Dibujo GPS"
+                    route == "nutrition" -> "Comidas y bebidas"
+                    route == "advisor" -> "Asesor IA"
                     route == "activity/history" -> "Mis actividades"
                     route == "city/local" -> "Mis registros"
                     route == "integrante3" -> "Integrante 3"
@@ -213,7 +215,8 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                     val photo = own?.socialProfile?.photoName?.let(cloud::profilePhotoFile) ?: own?.avatarUrl
                     Dashboard(storage, sessions, own?.publicName, photo, { nav.navigate("activity") },
                         { nav.navigate("zones") }, { nav.navigate("heart") }, { nav.navigate("report") },
-                        { nav.navigate("routes") }, { nav.navigate("integrante3") })
+                        { nav.navigate("routes") }, { nav.navigate("integrante3") }, { nav.navigate("nutrition") },
+                        { nav.navigate("advisor") })
                 }
                 composable("activity") { ActivityScreen(activity, local, location, routeModel, requestGps,
                     { nav.navigate("activity/$it") }, { nav.navigate("activity/history") }) }
@@ -225,6 +228,8 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                     val own = remote.takeIf { account != null && it.profileOwnerId == account?.userId }
                     ReportScreen(report, own?.publicName)
                 }
+                composable("nutrition") { NutritionScreen() }
+                composable("advisor") { AdvisorScreen() }
                 composable("routes") {
                     RouteScreen(routeModel, location, { requestGps("MAP") }) { nav.navigate("activity") }
                 }
@@ -275,6 +280,8 @@ private fun Dashboard(
     report: () -> Unit,
     routes: () -> Unit,
     openIntegrante3: () -> Unit,
+    openMeals: () -> Unit,
+    openAdvisor: () -> Unit,
 ) {
     Page("Tu resumen") {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -313,6 +320,10 @@ private fun Dashboard(
         MenuCard(Icons.Default.Favorite, "Pulso y banda", "Conecta una banda BLE o registra una medición manual", heart)
         MenuCard(Icons.Default.Description, "Informe PDF", "Resumen local de actividades y pulso para compartir", report)
         MenuCard(Icons.Default.Route, "Dibujo GPS", "Crea recorridos con forma de corazón, gato o casa", routes)
+        MenuCard(Icons.Default.Restaurant, "Comidas y bebidas",
+            "Busca alimentos, registra porciones y consulta tus totales sin internet", openMeals)
+        MenuCard(Icons.Default.AutoAwesome, "Asesor IA",
+            "Orientación general con tus últimos 7 días si lo autorizas; con respaldo sin IA", openAdvisor)
         SectionTitle("Compite esta semana")
         MenuCard(Icons.Default.EmojiEvents, "Zonas y ranking", "Acumula metros por celda caminando o corriendo", zones)
         Image(painterResource(R.drawable.pacefit_route_art), contentDescription = null,

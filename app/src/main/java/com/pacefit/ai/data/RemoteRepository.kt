@@ -5,6 +5,9 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import com.pacefit.ai.BuildConfig
+import com.pacefit.ai.domain.FallbackReason
+import com.pacefit.ai.domain.DaySummary
+import com.pacefit.ai.domain.AdvisorRemoteException
 import com.pacefit.ai.domain.ReportKind
 import com.pacefit.ai.domain.WasteQuantity
 import java.io.File
@@ -366,6 +369,45 @@ class RemoteRepository(context: Context, private val database: HealthDatabase, p
         val valid = if (plogging) WasteQuantity.entries.any { it.name == label } else ReportKind.entries.any { it.name == label }
         if (!valid) throw RemoteError("La IA no devolvió una categoría válida. Puedes clasificar manualmente.")
         PhotoSuggestion(label, data.getString("reason"), data.getBoolean("unsafe"))
+    }
+    /**
+     * PF-012: tarea "advisor" del gateway. Envía la pregunta y, solo si la persona lo autorizó en esta consulta,
+     * hasta 7 resúmenes diarios (sin identidad, ubicación ni medidas del perfil de salud). Cualquier fallo se
+     * traduce a un [AdvisorRemoteException] para que la app muestre un respaldo explícito, nunca una respuesta inventada.
+     */
+    suspend fun advise(question: String, summaries: List<DaySummary>): String = withContext(Dispatchers.IO) {
+        if (!configured) throw AdvisorRemoteException(FallbackReason.NOT_CONFIGURED)
+        val current = session.value ?: throw AdvisorRemoteException(FallbackReason.NO_SESSION)
+        val payload = JSONObject().put("question", question).put("summaries", JSONArray().apply {
+            summaries.forEach { item ->
+                put(JSONObject().put("day", item.day).put("distanceMeters", item.distanceMeters)
+                    .put("durationMinutes", item.durationMinutes).put("ascentMeters", item.ascentMeters)
+                    .apply {
+                        item.kcalEstimate?.let { put("kcalEstimate", it) }
+                        item.waterMl?.let { put("waterMl", it) }
+                    })
+            }
+        })
+        try {
+            val data = JSONObject(raw("/functions/v1/ai-gateway", "POST",
+                json(JSONObject().put("task", "advisor").put("payload", payload)),
+                token(expectedUserId = current.userId), photoClient)).getJSONObject("data")
+            val tips = data.optJSONArray("tips")
+            buildString {
+                append(data.getString("answer"))
+                if (tips != null) for (index in 0 until tips.length()) append("\n• ").append(tips.getString(index))
+            }
+        } catch (error: RemoteError) {
+            throw AdvisorRemoteException(when {
+                error.status == 429 -> FallbackReason.LIMIT
+                error.status == 401 || error.status == 403 -> FallbackReason.NO_SESSION
+                error.status in 400..499 -> FallbackReason.INVALID_RESPONSE
+                error.status >= 500 -> FallbackReason.SERVER_DOWN
+                else -> FallbackReason.OFFLINE
+            })
+        } catch (_: org.json.JSONException) {
+            throw AdvisorRemoteException(FallbackReason.INVALID_RESPONSE)
+        }
     }
     suspend fun publish(id: String, plogging: Boolean, consent: Boolean) {
         require(consent) { "Autoriza explícitamente publicar foto y ubicación." }

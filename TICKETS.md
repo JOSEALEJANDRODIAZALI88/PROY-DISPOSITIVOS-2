@@ -48,15 +48,15 @@ La numeración PF es operativa y no sustituye los IDs RF/B/T del informe.
 | PF-001 | Base Android y perfil de salud local | RF01; B01 y parte de B02 | — | Done en beta.4; aceptación en emulador y auditoría RF01 registradas |
 | PF-002 | Catálogo de parámetros y fuentes | T01; RNF13 | — | Backlog |
 | PF-003 | Registro de actividad y sensores | RF02; B02/B03/B04 | PF-001 | Dependencia implementada; FGS probado con GPS simulado, campo pendiente |
-| PF-004 | Pendiente y esfuerzo | RF03; B05 | PF-002/003 | Backlog |
+| PF-004 | Pendiente y esfuerzo | RF03; B05 | PF-002/003 | Implementado en `EffortModel` y en el detalle de actividad; 19 pruebas JVM pasan. Sin compilar con Android SDK ni prueba de campo; coeficientes Minetti cotejados en fuentes secundarias ([detalle](docs/PENDIENTE_ESFUERZO.md)) |
 | PF-005 | Altitud, agua, UV y resumen diario | RF04; B06/B07 parcial | PF-002/003/004 | Backlog |
 | PF-006 | Pulso mediante BLE | RF05; B08 | PF-003 | Backlog |
 | PF-007 | Detección de transporte | RF06; B11 | PF-003 | Integrado con sesiones/rutas; validación de campo pendiente |
-| PF-008 | Alimentos locales y comidas | RF07; B10 | PF-001/002 | Backlog |
+| PF-008 | Alimentos locales y comidas | RF07; B10 | PF-001/002 | Implementado: 100 alimentos USDA con porciones documentadas, Room v9 y pantalla; 16 pruebas JVM pasan. Room/UI sin compilar e instrumentadas sin ejecutar ([fuentes](docs/ALIMENTOS_FUENTES.md)) |
 | PF-009 | Comida por fotografía | RF07; B12 | PF-008/012 | Backlog |
 | PF-010 | Cuenta y perfil social | RF16; B20 parcial | PF-001 | Auth/OTP Android y recepción real de correo en escritorio probados; aceptación en teléfono pendiente |
 | PF-011 | Seguridad remota y borrado de cuenta | RF16; B20; anexo B | PF-010 | Borrado, purga de uso de IA y respaldo de aplicación probados; recuperación y retención fuera del equipo pendientes |
-| PF-012 | Gateway de IA y asesor semanal | RF08; B07 | PF-005/010/011 | Solo foto/cuota para PF-015; una inferencia sintética real aprobada, quedan cinco fotos consentidas; resto Backlog |
+| PF-012 | Gateway de IA y asesor semanal | RF08; B07 | PF-005/010/011 | Foto, moderación y cuota ya existían (una inferencia sintética real aprobada; quedan cinco fotos consentidas). Implementado en local: tareas `advisor`, `explain`, `draw` e `icebreakers`, validación por tarea, reglas de seguridad sin IA, conversación en Room y respaldo explícito; 14 pruebas JVM pasan. Gateway sin desplegar; pruebas Node/Deno e instrumentadas sin ejecutar |
 | PF-013 | Corredores, solicitudes, chat y bloqueo | RF13; B17 | PF-003/010/011/012 | Implementación local con IA `moderate`; migración cloud, dispositivos y aceptación física pendientes |
 | PF-014 | Zonas y competencia semanal | RF12; B16 | PF-003/010/011 | Implementación local compilada; migración cloud, dos corredores y pruebas adversariales pendientes |
 | PF-015 | Plogging y reportes urbanos | RF14; B18 | PF-010/011/012 | Flujo guiado implementado y backend cloud probado; Gemini/fotos reales pendientes |
@@ -64,7 +64,7 @@ La numeración PF es operativa y no sustituye los IDs RF/B/T del informe.
 | PF-017 | Aclimatación orientativa | RF09; B13 | PF-001/002 | Backlog, opcional en informe |
 | PF-018 | Ruta de menor esfuerzo | RF10; B14 | PF-003/004 | Backlog, opcional en informe |
 | PF-019 | Dibujo GPS mediante IA | RF15; B19 | PF-003/010/011/012 | Backlog, opcional en informe |
-| PF-020 | Validación y liberación integrada | B15; sección 8; anexo F | Tickets incluidos en la liberación | Backlog |
+| PF-020 | Validación y liberación integrada | B15; sección 8; anexo F | Tickets incluidos en la liberación | En curso: plantilla, matriz y registro en [docs/VALIDACION.md](docs/VALIDACION.md); 25 de 29 casos sin ejecutar, sin encuesta ni tablero real |
 
 Los opcionales permanecen en el backlog porque se solicitó cubrir el documento completo,
 pero no forman parte del primer ticket.

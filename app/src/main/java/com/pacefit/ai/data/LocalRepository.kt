@@ -179,6 +179,8 @@ class LocalRepository(
             database.publicationDao().clear()
             database.activityDao().deleteAll()
             database.heartRateDao().deleteAll()
+            database.foodDao().deleteAllMeals() // PF-008: las comidas son datos privados de salud
+            database.advisorDao().deleteAll() // PF-012: la conversación con el asesor es privada
             database.plannedRouteDao().deleteAll()
             dao.deleteSegments()
             dao.deletePlogging()
@@ -230,6 +232,6 @@ class LocalRepository(
         val TABLES = listOf("health_profile", "transport_segments", "plogging_entries", "urban_reports",
             "local_settings", "activity_sessions", "route_points", "session_segments", "city_publications",
             "pending_zone_meters", "social_profile", "photo_ai_preferences", "heart_rate_samples",
-            "planned_routes")
+            "planned_routes", "meal_entries", "advisor_messages")
     }
 }

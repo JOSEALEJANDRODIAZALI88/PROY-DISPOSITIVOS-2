@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pacefit.ai.data.ActivitySessionEntity
 import com.pacefit.ai.data.RoutePointEntity
+import com.pacefit.ai.data.effortFor
 import com.pacefit.ai.domain.ActivityHint
 import com.pacefit.ai.domain.TransportClass
 import com.pacefit.ai.route.GeoMath
@@ -183,6 +184,8 @@ fun ActivityDetail(id: String, viewModel: ActivityViewModel) {
     val session = sessions.firstOrNull { it.id == id }
     val route = remember(points, id) { points.filter { it.sessionId == id } }
     val routeMeters = remember(route) { recordedRouteMeters(route) }
+    val weightKg by viewModel.weightKg.collectAsStateWithLifecycle()
+    val effort = remember(route, segments, weightKg) { effortFor(route, segments, weightKg) }
     var shown by rememberSaveable(id) { mutableIntStateOf(30) }
     Page("Resumen de actividad", session?.let { formatDate(it.startedAt) } ?: "Cargando actividad…") {
         if (session == null) Notice("No se encontró la actividad o todavía se está cargando.")
@@ -197,6 +200,7 @@ fun ActivityDetail(id: String, viewModel: ActivityViewModel) {
             }
             MapPanel(points = route, segments = segments, title = "Recorrido guardado")
             ElevationChart(route)
+            effort?.let { EffortCard(it, hasWeight = weightKg != null) }
             Notice("Los tramos en vehículo o sin clasificar se conservan en el mapa, pero no suman distancia a pie.")
             Text("Tramos detectados", style = MaterialTheme.typography.titleLarge)
             if (segments.isEmpty()) Text("No se completó ninguna ventana. Las ubicaciones válidas sí quedan en la ruta.")

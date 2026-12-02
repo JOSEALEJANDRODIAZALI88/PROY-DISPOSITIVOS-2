@@ -86,7 +86,8 @@ class LocalStorageTest {
                 assertTrue(it.moveToFirst())
                 assertEquals(70.5, it.getDouble(0), 0.001)
             }
-            LocalRepository.TABLES.filterNot { it == "health_profile" }.forEach { table ->
+            // Las tablas posteriores a la versión 6 (pulso, rutas, comidas, asesor) no existen en esta validación.
+            LocalRepository.TABLES.filterNot { it in setOf("health_profile", "heart_rate_samples", "planned_routes", "meal_entries", "advisor_messages") }.forEach { table ->
                 db.query("SELECT * FROM `$table`").use { cursor -> assertFalse("$table debe empezar vacía", cursor.moveToNext()) }
             }
         }

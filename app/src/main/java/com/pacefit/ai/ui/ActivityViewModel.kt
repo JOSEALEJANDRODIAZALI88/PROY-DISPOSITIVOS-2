@@ -23,6 +23,9 @@ class ActivityViewModel(application: Application) : AndroidViewModel(application
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val segments = selectedId.flatMapLatest { id -> if (id == null) flowOf(emptyList()) else app.activityRepository.segments(id) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    /** Peso del perfil de salud local, solo para estimar energía en pantalla; nunca sale del teléfono. */
+    val weightKg = app.healthRepository.observe().map { it?.weightKg }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     fun choose(hint: ActivityHint) {
         mutableHint.value = hint
         if (recording.value.sessionId != null) ActivityRecording.command(app, "HINT", hint)

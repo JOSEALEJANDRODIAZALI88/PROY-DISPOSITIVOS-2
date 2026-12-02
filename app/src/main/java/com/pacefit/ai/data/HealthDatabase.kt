@@ -149,6 +149,9 @@ interface PaceFitModulesDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun addWaterLog(log: WaterLogEntity)
 
+    @Query("SELECT COALESCE(SUM(milliliters), 0) FROM water_logs WHERE loggedAt >= :start AND loggedAt < :end")
+    suspend fun waterBetween(start: Long, end: Long): Int
+
     @Query("DELETE FROM water_logs WHERE id = :id")
     suspend fun deleteWaterLog(id: Long)
 }
@@ -183,8 +186,9 @@ interface SocialProfileDao {
         RoutePointEntity::class, SessionSegmentEntity::class, PublicationEntity::class,
         PendingZoneMeterEntity::class, SocialProfileEntity::class, PhotoAiPreference::class,
         PaceParameterEntity::class, WaterLogEntity::class, HeartRateSampleEntity::class,
-        PlannedRouteEntity::class],
-    version = 8,
+        PlannedRouteEntity::class, FoodItemEntity::class, FoodPortionEntity::class,
+        MealEntryEntity::class, AdvisorMessageEntity::class],
+    version = 9,
     exportSchema = true,
 )
 abstract class HealthDatabase : RoomDatabase() {
@@ -196,8 +200,22 @@ abstract class HealthDatabase : RoomDatabase() {
     abstract fun modulesDao(): PaceFitModulesDao
     abstract fun heartRateDao(): HeartRateDao
     abstract fun plannedRouteDao(): PlannedRouteDao
+    abstract fun foodDao(): FoodDao
+    abstract fun advisorDao(): AdvisorDao
 
     companion object {
+        /** PF-008/PF-012: catálogo de alimentos, comidas y conversación del asesor. Solo añade tablas. */
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `food_items` (`id` TEXT NOT NULL, `fdcId` INTEGER NOT NULL, `nameEs` TEXT NOT NULL, `nameEn` TEXT NOT NULL, `category` TEXT NOT NULL, `isDrink` INTEGER NOT NULL, `kcal100` REAL NOT NULL, `protein100` REAL NOT NULL, `fat100` REAL NOT NULL, `carbs100` REAL NOT NULL, `fiber100` REAL, `sugars100` REAL, `sodiumMg100` REAL, `catalogVersion` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `food_portions` (`foodId` TEXT NOT NULL, `label` TEXT NOT NULL, `grams` REAL NOT NULL, `usdaModifier` TEXT NOT NULL, PRIMARY KEY(`foodId`, `label`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `meal_entries` (`id` TEXT NOT NULL, `foodId` TEXT NOT NULL, `foodName` TEXT NOT NULL, `mealType` TEXT NOT NULL, `grams` REAL NOT NULL, `portionLabel` TEXT, `loggedAt` INTEGER NOT NULL, `kcal` REAL NOT NULL, `proteinG` REAL NOT NULL, `fatG` REAL NOT NULL, `carbsG` REAL NOT NULL, `fiberG` REAL, `sugarsG` REAL, `sodiumMg` REAL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_meal_entries_loggedAt` ON `meal_entries` (`loggedAt`)")
+                // PF-012: conversación del asesor, solo local.
+                db.execSQL("CREATE TABLE IF NOT EXISTS `advisor_messages` (`id` TEXT NOT NULL, `role` TEXT NOT NULL, `text` TEXT NOT NULL, `source` TEXT, `reason` TEXT, `urgent` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_advisor_messages_createdAt` ON `advisor_messages` (`createdAt`)")
+            }
+        }
         val MIGRATION_7_8 = object : Migration(7, 8) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS `planned_routes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `shapeName` TEXT NOT NULL, `closed` INTEGER NOT NULL, `pointsJson` TEXT NOT NULL, `targetKm` REAL NOT NULL, `rotationDeg` REAL NOT NULL, `offsetEastM` REAL NOT NULL, `offsetNorthM` REAL NOT NULL, `repetitions` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)")

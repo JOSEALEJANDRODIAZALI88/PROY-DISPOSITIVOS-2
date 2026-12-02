@@ -175,6 +175,7 @@ Comprobaciones de herramientas sin credenciales ni inferencia:
 python scripts/check-gemini.py --check-ui
 python -m unittest discover -s scripts -p 'test_*.py'
 node --experimental-strip-types --test scripts/test-ai-gateway.mjs
+node --experimental-strip-types --test scripts/test-ai-tasks.mjs
 npx --yes deno check supabase/functions/ai-gateway/index.ts supabase/functions/city-submit/index.ts supabase/functions/city-delete/index.ts supabase/functions/account-delete/index.ts supabase/functions/social-message/index.ts
 ```
 
