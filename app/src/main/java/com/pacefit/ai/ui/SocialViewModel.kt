@@ -41,6 +41,8 @@ class SocialViewModel(application: Application) : AndroidViewModel(application) 
     private val repository get() = app.remoteRepository
     val configured get() = repository.configured
     val session = repository.session
+    suspend fun searchProfiles(name: String) = repository.searchPublicProfiles(name)
+    suspend fun profileAvatar(path: String) = repository.signedAvatar(path)
     private val mutable = MutableStateFlow(SocialUiState())
     val state = mutable.asStateFlow()
     private var lastLatitude: Double? = null

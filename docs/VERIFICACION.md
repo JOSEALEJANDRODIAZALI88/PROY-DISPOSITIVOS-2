@@ -1,5 +1,18 @@
 # PaceFit AI — Registro de verificación
 
+## Búsqueda por nombre en `segunda-version-con-supabase` — 02/12/2026
+
+- La entrada Social de Integrante 3 abre el Social conectado a Supabase.
+- Migración `202612020001_public_profile_search.sql` aplicada al proyecto Free.
+  Con dos cuentas desechables se verificaron coincidencias sin distinguir
+  mayúsculas, exclusión de perfiles privados, de la propia cuenta y de bloqueos,
+  y tratamiento literal de `%` y `_`. Se eliminaron ambas cuentas.
+- Se aplicó únicamente la migración del buscador; Zonas continúa sin desplegar.
+- Compilación y APK de pruebas correctos. Pasaron **138 pruebas unitarias
+  de Android**, **83 pruebas Python**, **33 pruebas Node** con Gemini simulado
+  y `deno check` en las seis Edge Functions. Lint: 0 errores, 31 avisos.
+  APK SHA-256: `d7aab0853fc2497fe12cd1f4282e24f6ed80ad6c10664e406d57bbc8c99f3a47`.
+
 ## Social en Supabase Free — 01/12/2026
 
 - Aplicadas las migraciones `202611300002` y `202611300003`. `social-message`

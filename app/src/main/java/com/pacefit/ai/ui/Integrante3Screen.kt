@@ -153,6 +153,7 @@ fun Integrante3Screen(
     dao: PaceFitModulesDao,
     profile: HealthProfile?,
     padding: PaddingValues,
+    onOpenSocial: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -173,7 +174,6 @@ fun Integrante3Screen(
     var permissionDeniedOnce by rememberSaveable { mutableStateOf(false) }
 
     val routeEngine = remember { LaPazStreetGraphProvider() }
-    val socialRepo = remember { LocalPreviewSocialRepository() }
 
     val startDay = remember {
         LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
@@ -188,7 +188,6 @@ fun Integrante3Screen(
             val reading = deviceClient.readCurrentLocationAndAltitude()
             if (reading != null) {
                 locationReading = reading
-                socialRepo.updateApproximateCell(reading.approxCellLabel)
                 val ozone = parameters.firstOrNull { it.key == "uv_ozone_dobson" }?.value ?: 260.0
                 val uvInc = parameters.firstOrNull { it.key == "uv_altitude_increase" }?.value ?: 0.10
                 val uvProvider = OpenMeteoUvProvider(
@@ -250,9 +249,6 @@ fun Integrante3Screen(
             feedbackBanner = null
         }
     }
-
-    val socialState by socialRepo.state.collectAsState()
-    val pendingBadge = socialState.incomingRequests.size
 
     Column(
         modifier = Modifier
@@ -323,34 +319,13 @@ fun Integrante3Screen(
                         selectedContentColor = PaceColors.Apricot,
                         unselectedContentColor = PaceColors.Muted,
                         text = {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Text(
-                                    text = label,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                )
-                                if (index == 2 && pendingBadge > 0) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(16.dp)
-                                            .clip(CircleShape)
-                                            .background(PaceColors.Coral),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(
-                                            text = "$pendingBadge",
-                                            color = PaceColors.OnCoral,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.ExtraBold,
-                                        )
-                                    }
-                                }
-                            }
+                            Text(
+                                text = label,
+                                maxLines = 1,
+                                softWrap = false,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                            )
                         },
                     )
                 }
@@ -398,12 +373,10 @@ fun Integrante3Screen(
                 },
                 onNotify = { feedbackBanner = it },
             )
-            2 -> SocialCommunitySection(
-                repository = socialRepo,
-                parameters = parameters,
-                onRequestLocation = ::requestOrRefreshLocation,
-                onNotify = { feedbackBanner = it },
-            )
+            2 -> Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Consulta corredores, solicitudes y mensajes desde tu cuenta de PaceFit.")
+                Button(onClick = onOpenSocial) { Text("Abrir Social") }
+            }
             else -> ParametersSettingsSection(
                 items = parameters,
                 dao = dao,
