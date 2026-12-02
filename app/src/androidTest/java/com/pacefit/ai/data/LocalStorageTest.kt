@@ -47,8 +47,7 @@ class LocalStorageTest {
     private fun open() {
         database = Room.databaseBuilder(context, HealthDatabase::class.java, name)
             .addMigrations(HealthDatabase.MIGRATION_1_2, HealthDatabase.MIGRATION_2_3,
-                HealthDatabase.MIGRATION_3_4, HealthDatabase.MIGRATION_4_5, HealthDatabase.MIGRATION_5_6,
-                HealthDatabase.MIGRATION_6_7).build()
+                HealthDatabase.MIGRATION_3_4, HealthDatabase.MIGRATION_4_5, HealthDatabase.MIGRATION_5_6).build()
         photos = PrivatePhotoStore(context, root)
         repository = LocalRepository(database, photos, context.getDatabasePath(name))
     }
@@ -87,8 +86,8 @@ class LocalStorageTest {
                 assertTrue(it.moveToFirst())
                 assertEquals(70.5, it.getDouble(0), 0.001)
             }
-            // meal_entries (PF-008) aparece en la versión 7; esta validación termina en la 6.
-            LocalRepository.TABLES.filterNot { it == "health_profile" || it == "meal_entries" || it == "advisor_messages" }.forEach { table ->
+            // Las tablas posteriores a la versión 6 (pulso, rutas, comidas, asesor) no existen en esta validación.
+            LocalRepository.TABLES.filterNot { it in setOf("health_profile", "heart_rate_samples", "planned_routes", "meal_entries", "advisor_messages") }.forEach { table ->
                 db.query("SELECT * FROM `$table`").use { cursor -> assertFalse("$table debe empezar vacía", cursor.moveToNext()) }
             }
         }

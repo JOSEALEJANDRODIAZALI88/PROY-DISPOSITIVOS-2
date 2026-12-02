@@ -119,13 +119,13 @@ class FoodStorageTest {
         assertEquals(0L, local.inspect("meal_entries").count)
     }
 
-    @Test fun migrationFromVersion6AddsEmptyFoodTablesAndKeepsData() {
+    @Test fun migrationFromVersion8AddsEmptyFoodTablesAndKeepsData() {
         database.close()
-        migration.createDatabase(name, 6).apply {
+        migration.createDatabase(name, 8).apply {
             execSQL("INSERT INTO health_profile VALUES (1, 70.5, 175.0, 25, 'UNSPECIFIED', 123)")
             close()
         }
-        migration.runMigrationsAndValidate(name, 7, true, HealthDatabase.MIGRATION_6_7).use { db ->
+        migration.runMigrationsAndValidate(name, 9, true, HealthDatabase.MIGRATION_8_9).use { db ->
             db.query("SELECT weightKg FROM health_profile WHERE id = 1").use {
                 assertTrue(it.moveToFirst())
                 assertEquals(70.5, it.getDouble(0), 0.001)

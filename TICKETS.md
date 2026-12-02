@@ -52,7 +52,7 @@ La numeración PF es operativa y no sustituye los IDs RF/B/T del informe.
 | PF-005 | Altitud, agua, UV y resumen diario | RF04; B06/B07 parcial | PF-002/003/004 | Backlog |
 | PF-006 | Pulso mediante BLE | RF05; B08 | PF-003 | Backlog |
 | PF-007 | Detección de transporte | RF06; B11 | PF-003 | Integrado con sesiones/rutas; validación de campo pendiente |
-| PF-008 | Alimentos locales y comidas | RF07; B10 | PF-001/002 | Implementado: 100 alimentos USDA con porciones documentadas, Room v7 y pantalla; 16 pruebas JVM pasan. Room/UI sin compilar e instrumentadas sin ejecutar ([fuentes](docs/ALIMENTOS_FUENTES.md)) |
+| PF-008 | Alimentos locales y comidas | RF07; B10 | PF-001/002 | Implementado: 100 alimentos USDA con porciones documentadas, Room v9 y pantalla; 16 pruebas JVM pasan. Room/UI sin compilar e instrumentadas sin ejecutar ([fuentes](docs/ALIMENTOS_FUENTES.md)) |
 | PF-009 | Comida por fotografía | RF07; B12 | PF-008/012 | Backlog |
 | PF-010 | Cuenta y perfil social | RF16; B20 parcial | PF-001 | Auth/OTP Android y recepción real de correo en escritorio probados; aceptación en teléfono pendiente |
 | PF-011 | Seguridad remota y borrado de cuenta | RF16; B20; anexo B | PF-010 | Borrado, purga de uso de IA y respaldo de aplicación probados; recuperación y retención fuera del equipo pendientes |

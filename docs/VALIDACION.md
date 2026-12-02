@@ -21,7 +21,7 @@ no re-ejecutado en esta sesión · **J** = ejecutado en esta sesión como prueba
 | APK de compilación | `app/build/outputs/apk/debug/app-debug.apk` |
 | SHA-256 del APK con PF-004/008/012 | **Pendiente**: el APK no se pudo generar sin Android SDK. Calcularlo con `Get-FileHash app\build\outputs\apk\debug\app-debug.apk -Algorithm SHA256` tras compilar |
 | Último APK verificado antes de esta fase | `8b03340f…6e56c` (distancia GPS) y `45fd4a7a…17038`; no verifican las ediciones posteriores |
-| Esquema Room | v7 (nuevo `MIGRATION_6_7`: `food_items`, `food_portions`, `meal_entries`, `advisor_messages`). **`app/schemas/…/7.json` aún no existe**: lo genera el primer `assembleDebug`; hay que subirlo al repositorio |
+| Esquema Room | v9 (nuevo `MIGRATION_8_9`: `food_items`, `food_portions`, `meal_entries`, `advisor_messages`). **`app/schemas/…/9.json` aún no existe**: lo genera el primer `assembleDebug`; hay que subirlo al repositorio |
 | Commit | Ninguno de esta fase (no se hicieron commits a petición del equipo). Base: `b8f5e69` (rama `primera-version-con-supabase`) |
 
 ## 2. Instalación reproducible

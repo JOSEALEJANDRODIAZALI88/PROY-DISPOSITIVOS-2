@@ -88,7 +88,8 @@ private fun PaceFloatingNavigation(route: String, enabled: Boolean, navigate: (S
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: ActivityViewModel, cloud: CloudViewModel,
-    location: MapLocationViewModel, zones: ZoneViewModel, social: SocialViewModel) {
+    location: MapLocationViewModel, zones: ZoneViewModel, social: SocialViewModel, heart: HeartRateViewModel,
+    report: ReportViewModel, routeModel: RouteViewModel) {
     val health by profile.state.collectAsStateWithLifecycle()
     val storage by local.state.collectAsStateWithLifecycle()
     val remote by cloud.state.collectAsStateWithLifecycle()
@@ -169,11 +170,14 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                     route == "privacy" -> "Privacidad y datos"
                     route == "erase" -> "Borrar datos del teléfono"
                     route == "zones" -> "Zonas y ranking"
+                    route == "heart" -> "Pulso y banda"
+                    route == "report" -> "Informe PDF"
+                    route == "routes" -> "Dibujo GPS"
+                    route == "nutrition" -> "Comidas y bebidas"
+                    route == "advisor" -> "Asesor IA"
                     route == "activity/history" -> "Mis actividades"
                     route == "city/local" -> "Mis registros"
                     route == "integrante3" -> "Integrante 3"
-                    route == "nutrition" -> "Comidas y bebidas"
-                    route == "advisor" -> "Asesor IA"
                     route.startsWith("city/new") -> "Nuevo registro"
                     route.startsWith("city/shared") -> "Publicación"
                     else -> "Detalle de actividad"
@@ -210,13 +214,25 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                     val own = remote.takeIf { account != null && it.profileOwnerId == account?.userId }
                     val photo = own?.socialProfile?.photoName?.let(cloud::profilePhotoFile) ?: own?.avatarUrl
                     Dashboard(storage, sessions, own?.publicName, photo, { nav.navigate("activity") },
-                        { nav.navigate("zones") }, { nav.navigate("integrante3") }, { nav.navigate("nutrition") }, { nav.navigate("advisor") })
+                        { nav.navigate("zones") }, { nav.navigate("heart") }, { nav.navigate("report") },
+                        { nav.navigate("routes") }, { nav.navigate("integrante3") }, { nav.navigate("nutrition") },
+                        { nav.navigate("advisor") })
                 }
-                composable("activity") { ActivityScreen(activity, local, location, requestGps,
+                composable("activity") { ActivityScreen(activity, local, location, routeModel, requestGps,
                     { nav.navigate("activity/$it") }, { nav.navigate("activity/history") }) }
                 composable("activity/history") { ActivityHistory(activity) { nav.navigate("activity/$it") } }
                 composable("activity/{id}") { entry -> ActivityDetail(entry.arguments?.getString("id").orEmpty(), activity) }
                 composable("zones") { ZonesScreen(zones, location, { requestGps("MAP") }, { nav.navigate("account") }) }
+                composable("heart") { HeartRateScreen(heart) }
+                composable("report") {
+                    val own = remote.takeIf { account != null && it.profileOwnerId == account?.userId }
+                    ReportScreen(report, own?.publicName)
+                }
+                composable("nutrition") { NutritionScreen() }
+                composable("advisor") { AdvisorScreen() }
+                composable("routes") {
+                    RouteScreen(routeModel, location, { requestGps("MAP") }) { nav.navigate("activity") }
+                }
                 composable("social") { SocialScreen(social, location, { requestGps("MAP") }, { nav.navigate("account") }) }
                 composable("city") {
                     CityHub(local, cloud, { newCity(it) }, { nav.navigate("city/local") }, location, { requestGps("MAP") })
@@ -231,7 +247,7 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                 composable("city/shared/{id}") { entry -> SharedEntryDetail(entry.arguments?.getString("id").orEmpty(), cloud) { nav.popBackStack() } }
                 composable("profile") {
                     ProfileOverview(cloud, { nav.navigate("profile/edit") }, { nav.navigate("health") },
-                        { nav.navigate("account") })
+                        { nav.navigate("heart") }, { nav.navigate("report") }, { nav.navigate("account") })
                 }
                 composable("profile/edit") { SocialProfileEditor(cloud) }
                 composable("health") { ProfileEditor(health, profile, PaddingValues(), storage.busy || remote.critical || storage.storageError) }
@@ -242,8 +258,6 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                 composable("privacy") { PrivacyScreen(local, cloud) { nav.navigate("erase") } }
                 composable("erase") { LocalEraseScreen(storage, local, health.saving || remote.busy || sessions.any { it.endedAt == null },
                     profile::resetAfterLocalErase) }
-                composable("nutrition") { NutritionScreen() }
-                composable("advisor") { AdvisorScreen() }
                 composable("integrante3") {
                     profile.modulesDao?.let { dao ->
                         Integrante3Screen(dao, health.profile, PaddingValues())
@@ -262,6 +276,9 @@ private fun Dashboard(
     photo: Any?,
     activity: () -> Unit,
     zones: () -> Unit,
+    heart: () -> Unit,
+    report: () -> Unit,
+    routes: () -> Unit,
     openIntegrante3: () -> Unit,
     openMeals: () -> Unit,
     openAdvisor: () -> Unit,
@@ -299,6 +316,10 @@ private fun Dashboard(
             )
             OutlinedButton(openIntegrante3, Modifier.fillMaxWidth()) { Text("Abrir módulo Integrante 3") }
         }
+        SectionTitle("Tu pulso")
+        MenuCard(Icons.Default.Favorite, "Pulso y banda", "Conecta una banda BLE o registra una medición manual", heart)
+        MenuCard(Icons.Default.Description, "Informe PDF", "Resumen local de actividades y pulso para compartir", report)
+        MenuCard(Icons.Default.Route, "Dibujo GPS", "Crea recorridos con forma de corazón, gato o casa", routes)
         MenuCard(Icons.Default.Restaurant, "Comidas y bebidas",
             "Busca alimentos, registra porciones y consulta tus totales sin internet", openMeals)
         MenuCard(Icons.Default.AutoAwesome, "Asesor IA",

@@ -5,9 +5,9 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import com.pacefit.ai.BuildConfig
-import com.pacefit.ai.domain.AdvisorRemoteException
-import com.pacefit.ai.domain.DaySummary
 import com.pacefit.ai.domain.FallbackReason
+import com.pacefit.ai.domain.DaySummary
+import com.pacefit.ai.domain.AdvisorRemoteException
 import com.pacefit.ai.domain.ReportKind
 import com.pacefit.ai.domain.WasteQuantity
 import java.io.File

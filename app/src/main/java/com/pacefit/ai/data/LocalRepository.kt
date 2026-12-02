@@ -178,6 +178,10 @@ class LocalRepository(
         database.withTransaction {
             database.publicationDao().clear()
             database.activityDao().deleteAll()
+            database.heartRateDao().deleteAll()
+            database.foodDao().deleteAllMeals() // PF-008: las comidas son datos privados de salud
+            database.advisorDao().deleteAll() // PF-012: la conversación con el asesor es privada
+            database.plannedRouteDao().deleteAll()
             dao.deleteSegments()
             dao.deletePlogging()
             dao.deleteReports()
@@ -186,8 +190,6 @@ class LocalRepository(
             dao.deletePhotoAiPreferences()
             database.profileDao().delete()
             database.socialProfileDao().delete()
-            database.foodDao().deleteAllMeals() // PF-008: las comidas son datos privados de salud
-            database.advisorDao().deleteAll() // PF-012: la conversación con el asesor es privada
         }
         check(photos.eraseMarker.delete()) { "El borrado debe completarse al volver a abrir la app." }
     }
@@ -229,7 +231,7 @@ class LocalRepository(
     companion object {
         val TABLES = listOf("health_profile", "transport_segments", "plogging_entries", "urban_reports",
             "local_settings", "activity_sessions", "route_points", "session_segments", "city_publications",
-            "pending_zone_meters", "social_profile", "photo_ai_preferences", "meal_entries",
-            "advisor_messages")
+            "pending_zone_meters", "social_profile", "photo_ai_preferences", "heart_rate_samples",
+            "planned_routes", "meal_entries", "advisor_messages")
     }
 }
