@@ -215,7 +215,7 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                         { nav.navigate("zones") }, { nav.navigate("heart") }, { nav.navigate("report") },
                         { nav.navigate("routes") }, { nav.navigate("integrante3") })
                 }
-                composable("activity") { ActivityScreen(activity, local, location, requestGps,
+                composable("activity") { ActivityScreen(activity, local, location, routeModel, requestGps,
                     { nav.navigate("activity/$it") }, { nav.navigate("activity/history") }) }
                 composable("activity/history") { ActivityHistory(activity) { nav.navigate("activity/$it") } }
                 composable("activity/{id}") { entry -> ActivityDetail(entry.arguments?.getString("id").orEmpty(), activity) }
@@ -225,7 +225,9 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                     val own = remote.takeIf { account != null && it.profileOwnerId == account?.userId }
                     ReportScreen(report, own?.publicName)
                 }
-                composable("routes") { RouteScreen(routeModel, location, { requestGps("MAP") }) }
+                composable("routes") {
+                    RouteScreen(routeModel, location, { requestGps("MAP") }) { nav.navigate("activity") }
+                }
                 composable("social") { SocialScreen(social, location, { requestGps("MAP") }, { nav.navigate("account") }) }
                 composable("city") {
                     CityHub(local, cloud, { newCity(it) }, { nav.navigate("city/local") }, location, { requestGps("MAP") })

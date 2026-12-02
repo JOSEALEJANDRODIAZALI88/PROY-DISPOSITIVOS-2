@@ -32,6 +32,7 @@ fun RouteScreen(
     viewModel: RouteViewModel,
     location: MapLocationViewModel,
     requestGps: (String) -> Unit,
+    onGuidanceReady: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val saved by viewModel.routes.collectAsStateWithLifecycle()
@@ -143,6 +144,13 @@ fun RouteScreen(
             SurfaceCard {
                 OutlinedTextField(state.name, viewModel::setName, Modifier.fillMaxWidth(), singleLine = true,
                     label = { Text("Nombre del recorrido") })
+                Button({
+                    if (viewModel.useForActivity(position.position?.latitude, position.position?.longitude)) {
+                        onGuidanceReady()
+                    }
+                }, Modifier.fillMaxWidth(), enabled = position.position != null) {
+                    Text("Usar este recorrido en Actividad")
+                }
                 Button({ viewModel.save() }, Modifier.fillMaxWidth()) { Text("Guardar recorrido privado") }
                 Text("Se guarda solo en este teléfono. No se publica ni se envía a un servidor.",
                     style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted)

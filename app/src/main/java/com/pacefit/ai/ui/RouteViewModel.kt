@@ -9,6 +9,7 @@ import com.pacefit.ai.data.PlannedRouteRepository
 import com.pacefit.ai.route.DrawingProcessor
 import com.pacefit.ai.route.LocalShapeGenerator
 import com.pacefit.ai.route.Pt
+import com.pacefit.ai.route.RouteGeometry
 import com.pacefit.ai.route.RouteTransform
 import com.pacefit.ai.route.ShapeResult
 import com.pacefit.ai.route.ShapeRules
@@ -19,6 +20,14 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Locale
+
+data class RouteGuidance(
+    val centerLat: Double,
+    val centerLon: Double,
+    val localPoints: List<Pt>,
+    val closed: Boolean,
+    val repetitions: Int,
+)
 
 data class RouteUiState(
     val shapeName: String = "",
@@ -41,6 +50,8 @@ class RouteViewModel(application: Application) : AndroidViewModel(application) {
     private val app get() = getApplication<PaceFitApplication>()
     private val mutable = MutableStateFlow(RouteUiState())
     val state = mutable.asStateFlow()
+    private val mutableGuidance = MutableStateFlow<RouteGuidance?>(null)
+    val guidance = mutableGuidance.asStateFlow()
     val routes = app.plannedRouteRepository.routes
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -161,6 +172,32 @@ class RouteViewModel(application: Application) : AndroidViewModel(application) {
                 mutable.update { it.copy(error = error.message ?: "No se pudo guardar el recorrido.", notice = null) }
             }
         }
+    }
+
+    fun useForActivity(centerLat: Double?, centerLon: Double?): Boolean {
+        val current = mutable.value
+        if (current.points.isEmpty()) {
+            mutable.update { it.copy(error = "Genera o dibuja una figura antes de usarla en una actividad.", notice = null) }
+            return false
+        }
+        if (centerLat == null || centerLon == null) {
+            mutable.update { it.copy(error = "Concede ubicación precisa para centrar el recorrido en tu posición actual.", notice = null) }
+            return false
+        }
+        val local = RouteGeometry.toLocalMeters(current.points, current.closed, current.transform)
+        mutableGuidance.value = RouteGuidance(
+            centerLat = centerLat,
+            centerLon = centerLon,
+            localPoints = local,
+            closed = current.closed,
+            repetitions = current.repetitions,
+        )
+        mutable.update { it.copy(error = null, notice = "Recorrido preparado en la pantalla Actividad.") }
+        return true
+    }
+
+    fun clearGuidance() {
+        mutableGuidance.value = null
     }
 
     fun delete(id: Long) {

@@ -19,14 +19,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pacefit.ai.data.ActivitySessionEntity
+import com.pacefit.ai.data.RoutePointEntity
 import com.pacefit.ai.domain.ActivityHint
 import com.pacefit.ai.domain.TransportClass
+import com.pacefit.ai.route.GeoMath
+import com.pacefit.ai.route.PlannedRoute
 import com.pacefit.ai.ui.theme.PaceColors
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
 fun ActivityScreen(viewModel: ActivityViewModel, local: LocalViewModel, location: MapLocationViewModel,
-    requestGps: (String) -> Unit, detail: (String) -> Unit, history: () -> Unit) {
+    routeModel: RouteViewModel, requestGps: (String) -> Unit, detail: (String) -> Unit, history: () -> Unit) {
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
     val recording by viewModel.recording.collectAsStateWithLifecycle()
     val hint by viewModel.hint.collectAsStateWithLifecycle()
@@ -34,7 +37,25 @@ fun ActivityScreen(viewModel: ActivityViewModel, local: LocalViewModel, location
     val points by viewModel.points.collectAsStateWithLifecycle()
     val segments by viewModel.segments.collectAsStateWithLifecycle()
     val position by location.state.collectAsStateWithLifecycle()
+    val guidance by routeModel.guidance.collectAsStateWithLifecycle()
     ObserveMapLocation(location)
+    val guidancePoints = remember(guidance) {
+        val plan = guidance ?: return@remember emptyList()
+        val source = if (plan.closed && plan.localPoints.isNotEmpty()) plan.localPoints + plan.localPoints.first()
+            else plan.localPoints
+        source.mapIndexed { index, point ->
+            val (lat, lon) = GeoMath.toLatLon(point.x, point.y, plan.centerLat, plan.centerLon)
+            RoutePointEntity(sessionId = "guidance", timeMillis = index.toLong(), latitude = lat,
+                longitude = lon, accuracy = 0.0, speedKmh = 0.0, altitudeMeters = null, pressureHpa = null)
+        }
+    }
+    val plannedRoute = remember(guidance) {
+        guidance?.let { PlannedRoute(it.centerLat, it.centerLon, it.localPoints, it.closed) }
+    }
+    val distanceToPlanned = remember(plannedRoute, position.position) {
+        val fix = position.position ?: return@remember null
+        plannedRoute?.distanceFrom(fix.latitude, fix.longitude)
+    }
     val current = sessions.firstOrNull { it.endedAt == null }
     val route = remember(points, current?.id) { points.filter { it.sessionId == current?.id } }
     val routeMeters = remember(route) { recordedRouteMeters(route) }
@@ -60,7 +81,13 @@ fun ActivityScreen(viewModel: ActivityViewModel, local: LocalViewModel, location
                     }
                 }
             }
-            MapPanel(location = position, onLocate = { requestGps("MAP") }, mapHeight = mapHeight, title = "Mapa de actividad")
+            MapPanel(location = position, onLocate = { requestGps("MAP") }, mapHeight = mapHeight,
+                title = "Mapa de actividad", plannedPoints = guidancePoints)
+            if (guidance != null) {
+                Notice("Recorrido planificado activo: ${guidance!!.repetitions} repeticiones. " +
+                    (distanceToPlanned?.let { "Estás a ${it.toInt()} m de la ruta." } ?: "Esperando tu ubicación."))
+                TextButton({ routeModel.clearGuidance() }) { Text("Quitar recorrido planificado") }
+            }
             Button({ requestGps("START") }, enabled = storage.loaded && !storage.busy && !storage.storageError,
                 modifier = Modifier.fillMaxWidth()) { Text("Iniciar actividad") }
             Text("Ver el mapa no graba una actividad.", style = MaterialTheme.typography.bodySmall,
@@ -99,7 +126,13 @@ fun ActivityScreen(viewModel: ActivityViewModel, local: LocalViewModel, location
                 }
             }
             MapPanel(points = route, segments = segments, location = position,
-                onLocate = { requestGps("MAP") }, mapHeight = mapHeight, title = "Mapa de actividad")
+                onLocate = { requestGps("MAP") }, mapHeight = mapHeight, title = "Mapa de actividad",
+                plannedPoints = guidancePoints)
+            if (guidance != null) {
+                Notice("Recorrido planificado activo: ${guidance!!.repetitions} repeticiones. " +
+                    (distanceToPlanned?.let { "Estás a ${it.toInt()} m de la ruta." } ?: "Esperando tu ubicación."))
+                TextButton({ routeModel.clearGuidance() }) { Text("Quitar recorrido planificado") }
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (recording.running) Button({ viewModel.command("PAUSE") }) { Text("Pausar") }
