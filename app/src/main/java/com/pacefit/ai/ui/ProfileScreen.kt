@@ -33,7 +33,7 @@ import com.pacefit.ai.domain.ProfileSex
 import com.pacefit.ai.ui.theme.PaceColors
 
 @Composable
-fun ProfileOverview(cloud: CloudViewModel, edit: () -> Unit, health: () -> Unit, account: () -> Unit) {
+fun ProfileOverview(cloud: CloudViewModel, edit: () -> Unit, health: () -> Unit, heart: () -> Unit, account: () -> Unit) {
     val remote by cloud.state.collectAsStateWithLifecycle()
     val session by cloud.session.collectAsStateWithLifecycle()
     val userId = session?.userId
@@ -85,6 +85,8 @@ fun ProfileOverview(cloud: CloudViewModel, edit: () -> Unit, health: () -> Unit,
         }
         GroupCard {
             GroupRow(Icons.Default.FavoriteBorder, "Perfil de salud", "Medidas privadas de este teléfono", health)
+            HorizontalDivider(color = PaceColors.Outline)
+            GroupRow(Icons.Default.Favorite, "Pulso y banda", "Frecuencia cardíaca BLE y medición manual", heart)
             if (session != null) {
                 HorizontalDivider(color = PaceColors.Outline)
                 GroupRow(Icons.Default.AccountCircle, "Mi cuenta", "Correo electrónico y seguridad", account)

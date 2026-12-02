@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pacefit.ai.ui.ActivityViewModel
 import com.pacefit.ai.ui.CloudViewModel
+import com.pacefit.ai.ui.HeartRateViewModel
 import com.pacefit.ai.ui.LocalViewModel
 import com.pacefit.ai.ui.MapLocationViewModel
 import com.pacefit.ai.ui.PaceFitRoot
@@ -34,7 +35,8 @@ class MainActivity : ComponentActivity() {
             val location: MapLocationViewModel = viewModel()
             val zones: ZoneViewModel = viewModel()
             val social: SocialViewModel = viewModel()
-            PaceFitRoot(profile, local, activity, cloud, location, zones, social)
+            val heart: HeartRateViewModel = viewModel()
+            PaceFitRoot(profile, local, activity, cloud, location, zones, social, heart)
         }
     }
 }

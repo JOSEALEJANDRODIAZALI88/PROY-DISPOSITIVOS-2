@@ -3,6 +3,7 @@ package com.pacefit.ai.data
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
@@ -68,6 +69,32 @@ data class PaceParameterEntity(
     val updatedAt: Long,
 )
 
+@Entity(tableName = "heart_rate_samples", indices = [Index("measuredAt"), Index("sessionId")])
+data class HeartRateSampleEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val sessionId: String?,
+    val bpm: Int,
+    val source: String,
+    val quality: String,
+    val note: String?,
+    val measuredAt: Long,
+)
+
+@Dao
+interface HeartRateDao {
+    @Query("SELECT * FROM heart_rate_samples ORDER BY measuredAt DESC LIMIT :limit")
+    fun observeRecent(limit: Int): Flow<List<HeartRateSampleEntity>>
+
+    @Query("SELECT * FROM heart_rate_samples ORDER BY measuredAt")
+    suspend fun all(): List<HeartRateSampleEntity>
+
+    @Insert
+    suspend fun add(sample: HeartRateSampleEntity)
+
+    @Query("DELETE FROM heart_rate_samples")
+    suspend fun deleteAll()
+}
+
 @Entity(tableName = "water_logs")
 data class WaterLogEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -125,8 +152,8 @@ interface SocialProfileDao {
         UrbanReportEntity::class, LocalSettingsEntity::class, ActivitySessionEntity::class,
         RoutePointEntity::class, SessionSegmentEntity::class, PublicationEntity::class,
         PendingZoneMeterEntity::class, SocialProfileEntity::class, PhotoAiPreference::class,
-        PaceParameterEntity::class, WaterLogEntity::class],
-    version = 6,
+        PaceParameterEntity::class, WaterLogEntity::class, HeartRateSampleEntity::class],
+    version = 7,
     exportSchema = true,
 )
 abstract class HealthDatabase : RoomDatabase() {
@@ -136,8 +163,16 @@ abstract class HealthDatabase : RoomDatabase() {
     abstract fun publicationDao(): PublicationDao
     abstract fun socialProfileDao(): SocialProfileDao
     abstract fun modulesDao(): PaceFitModulesDao
+    abstract fun heartRateDao(): HeartRateDao
 
     companion object {
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `heart_rate_samples` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sessionId` TEXT, `bpm` INTEGER NOT NULL, `source` TEXT NOT NULL, `quality` TEXT NOT NULL, `note` TEXT, `measuredAt` INTEGER NOT NULL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_heart_rate_samples_measuredAt` ON `heart_rate_samples` (`measuredAt`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_heart_rate_samples_sessionId` ON `heart_rate_samples` (`sessionId`)")
+            }
+        }
         val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.ensureColumn("local_settings", "sharePresence", "INTEGER NOT NULL DEFAULT 0")
