@@ -58,7 +58,7 @@ La numeración PF es operativa y no sustituye los IDs RF/B/T del informe.
 | PF-011 | Seguridad remota y borrado de cuenta | RF16; B20; anexo B | PF-010 | Borrado, purga de uso de IA y respaldo de aplicación probados; recuperación y retención fuera del equipo pendientes |
 | PF-012 | Gateway de IA y asesor semanal | RF08; B07 | PF-005/010/011 | Foto, moderación y cuota ya existían (una inferencia sintética real aprobada; quedan cinco fotos consentidas). Implementado en local: tareas `advisor`, `explain`, `draw` e `icebreakers`, validación por tarea, reglas de seguridad sin IA, conversación en Room y respaldo explícito; 14 pruebas JVM pasan. Gateway sin desplegar; pruebas Node/Deno e instrumentadas sin ejecutar |
 | PF-013 | Corredores, solicitudes, chat y bloqueo | RF13; B17 | PF-003/010/011/012 | Implementación local con IA `moderate`; migración cloud, dispositivos y aceptación física pendientes |
-| PF-014 | Zonas y competencia semanal | RF12; B16 | PF-003/010/011 | Implementación local compilada; migración cloud, dos corredores y pruebas adversariales pendientes |
+| PF-014 | Zonas y competencia semanal | RF12; B16 | PF-003/010/011 | Migración cloud aplicada; dos corredores en hosted y 21 pgTAP aprobadas; falta aceptación en dos dispositivos |
 | PF-015 | Plogging y reportes urbanos | RF14; B18 | PF-010/011/012 | Flujo guiado implementado y backend cloud probado; Gemini/fotos reales pendientes |
 | PF-016 | Reporte PDF sin internet | RF11; B09 | PF-003/005/008 | Backlog |
 | PF-017 | Aclimatación orientativa | RF09; B13 | PF-001/002 | Backlog, opcional en informe |
@@ -298,13 +298,16 @@ No se marca Done sin dos dispositivos, RLS cloud y aceptación física.
 
 ## PF-014 — Zonas
 
-**Aceptación:** celdas de 0,001°; servidor calcula ID desde latitud/longitud.
-Cola local de metros pendientes, reintentos idempotentes y máximo 500 m por llamada.
-El cliente no puede imponer dueño, puntos, semana ni celdas falsas.
+**Aceptación:** celdas de 0,001°; el servidor calcula celda, metros y semana a partir de
+celda aproximada, hora, duración y desplazamiento, con velocidad plausible y sin solapamientos.
+Cola local por cuenta, reintentos idempotentes y máximo 15 s por tramo.
+El cliente no puede imponer dueño, puntos, semana, metros ni celdas ampliadas.
 Semana desde lunes 00:00 America/La_Paz; empate visible como disputa.
-**Evidencia:** dos corredores en una celda, cambio de semana y pruebas adversariales.
-Implementación local compilada el 30/11/2026 con `ZonePolicyTest` y cola Room v4; la migración
-SQL aún no está aplicada al proyecto Supabase y la aceptación sigue pendiente.
+**Evidencia:** migración `202611300004_zones.sql` aplicada al proyecto Free el 02/12/2026;
+dos cuentas desechables en hosted con 50 m acreditados por el servidor, reintento idempotente
+y empate como disputa, limpiadas después. **21 pgTAP** aprobadas en PostgreSQL aislado y
+**14 pruebas instrumentadas** aprobadas en el emulador API 35. Faltan dos dispositivos en campo,
+aceptación física y la pila local completa de la CLI; no se marca Done.
 
 ## PF-015 — Ciudad
 

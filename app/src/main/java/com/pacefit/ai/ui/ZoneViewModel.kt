@@ -11,6 +11,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 data class ZoneUiState(
@@ -37,12 +40,18 @@ class ZoneViewModel(application: Application) : AndroidViewModel(application) {
             mutable.update { it.copy(loaded = true) }
         }
         viewModelScope.launch {
-            app.localRepository.pendingZones.collect { count -> mutable.update { it.copy(pending = count) } }
+            session.map { it?.userId }.distinctUntilChanged().collectLatest { owner ->
+                mutable.value = ZoneUiState(loaded = true)
+                if (owner != null) app.localRepository.pendingZones(owner).collect { count ->
+                    mutable.update { it.copy(pending = count) }
+                }
+            }
         }
     }
 
-    fun refresh() {
-        if (session.value == null) {
+    fun refresh(share: Boolean = false) {
+        val owner = session.value?.userId
+        if (owner == null) {
             mutable.update { it.copy(error = "Inicia sesión para competir por zonas.", message = null) }
             return
         }
@@ -50,13 +59,15 @@ class ZoneViewModel(application: Application) : AndroidViewModel(application) {
         mutable.update { it.copy(busy = true, error = null, message = null) }
         viewModelScope.launch {
             try {
-                val cells = repository.flushZones()
+                val cells = if (share) repository.flushZones(owner) else repository.zoneOwners()
                 val ranking = repository.zoneRanking()
+                if (session.value?.userId != owner) return@launch
                 mutable.update { it.copy(cells = cells, ranking = ranking, busy = false,
                     message = if (cells.isEmpty() && ranking.isEmpty()) "Todavía no hay metros registrados esta semana." else null) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
+                if (session.value?.userId != owner) return@launch
                 mutable.update { it.copy(busy = false,
                     error = when {
                         error is RemoteError && error.status == 404 ->

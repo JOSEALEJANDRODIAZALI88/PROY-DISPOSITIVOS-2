@@ -188,7 +188,7 @@ interface SocialProfileDao {
         PaceParameterEntity::class, WaterLogEntity::class, HeartRateSampleEntity::class,
         PlannedRouteEntity::class, FoodItemEntity::class, FoodPortionEntity::class,
         MealEntryEntity::class, AdvisorMessageEntity::class],
-    version = 9,
+    version = 10,
     exportSchema = true,
 )
 abstract class HealthDatabase : RoomDatabase() {
@@ -205,6 +205,15 @@ abstract class HealthDatabase : RoomDatabase() {
 
     companion object {
         /** PF-008/PF-012: catálogo de alimentos, comidas y conversación del asesor. Solo añade tablas. */
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE activity_sessions ADD COLUMN zoneOwner TEXT")
+                db.execSQL("ALTER TABLE pending_zone_meters ADD COLUMN owner TEXT")
+                db.execSQL("ALTER TABLE pending_zone_meters ADD COLUMN duration INTEGER")
+                db.execSQL("ALTER TABLE pending_zone_meters ADD COLUMN deltaLat REAL")
+                db.execSQL("ALTER TABLE pending_zone_meters ADD COLUMN deltaLng REAL")
+            }
+        }
         val MIGRATION_8_9 = object : Migration(8, 9) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS `food_items` (`id` TEXT NOT NULL, `fdcId` INTEGER NOT NULL, `nameEs` TEXT NOT NULL, `nameEn` TEXT NOT NULL, `category` TEXT NOT NULL, `isDrink` INTEGER NOT NULL, `kcal100` REAL NOT NULL, `protein100` REAL NOT NULL, `fat100` REAL NOT NULL, `carbs100` REAL NOT NULL, `fiber100` REAL, `sugars100` REAL, `sodiumMg100` REAL, `catalogVersion` INTEGER NOT NULL, PRIMARY KEY(`id`))")

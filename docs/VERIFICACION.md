@@ -1,5 +1,47 @@
 # PaceFit AI — Registro de verificación
 
+## Zonas desplegadas y verificadas sin confiar en el cliente — 02/12/2026
+
+Alcance autorizado: corregir los dos pendientes de la entrega anterior en `primera-version`
+(rama renombrada después a `main`) y limitarse a PF-001/007/011/015 y sus dependencias
+PF-003/010/012 ya autorizadas.
+
+- Migración `202611300004_zones.sql` **aplicada** al proyecto Free autorizado
+  `ymfypllkcrqwfwihqzpf`. El `db push --dry-run` previo listó únicamente esa migración y
+  `--skip-vault` evitó reescribir secretos. No se activó facturación ni se creó otro proyecto.
+- La RPC anterior que aceptaba metros y usuario desde el cliente fue sustituida por
+  `submit_zone_leg(cell, deltaLat, deltaLng, startedMs, durationMs, requestId)`. El servidor
+  deriva la celda de 0,001°, calcula los metros, rechaza velocidades superiores a ~10 m/s,
+  rechaza solapamientos, ignora tramos de semanas anteriores y firma el dueño con `auth.uid()`.
+- La cola Room guarda `owner`, `duration`, `deltaLat` y `deltaLng`; la migración 9→10 deja las
+  filas antiguas sin dueño y **nunca se suben**. La pestaña Zonas solo lee el ranking: los
+  tramos se envían con la acción explícita **Compartir mis tramos** y solo para la cuenta
+  activa. Esto impide reutilizar tramos de una sesión cerrada o de otra cuenta.
+- Dos cuentas desechables en el proyecto hosted: 50 m acreditados **por el servidor** en la
+  misma celda, reintento con el mismo `requestId` idempotente y empate visible como disputa
+  para ambos líderes. Los datos de prueba se eliminaron por UUID y la verificación SQL
+  posterior confirmó que no quedaron filas.
+- `supabase/tests/zones.test.sql` reescrito para la nueva RPC: **21 de 21 pgTAP aprobadas** en
+  un contenedor `public.ecr.aws/supabase/postgres:17.12.0.002` aislado, incluidos anónimo,
+  inserción/actualización directas, ledger privado, solapamiento, semana anterior y empate.
+- Ensayo de la migración dentro de una transacción `begin … rollback` sobre el proyecto
+  autorizado: aprobado, sin dejar objetos.
+- Android: **138 pruebas unitarias**, 0 fallos y 0 omisiones; lint **0 errores y 31 avisos**.
+  **14 pruebas instrumentadas** (`ZoneStorageTest` y `LocalStorageTest`) aprobadas en el
+  emulador propio API 35, incluida la migración 9→10 con tramos heredados sin reclamar.
+  El primer intento instrumentado abortó con `Process crashed`; dos ejecuciones posteriores
+  limpias dieron `OK (14 tests)` y se registra aquí por transparencia.
+- APK `0.3.0-beta.3`, **20.882.690 bytes**, SHA-256
+  `a322660f38eef5c18bed5a508190fed5a557a80bde80bfa31ca17287bbff216b`; APK de pruebas
+  `c5e2a73ac2dfbeb5096fcd6b6709f3cf526ad3e74ceb27bfba503a5886c33b9c`.
+
+La pila local completa de `supabase start` sigue sin arrancar porque la CLI solicita una
+etiqueta PostgREST inexistente (`v17.1`); no se sustituyó por una imagen distinta ni se dio por
+aprobada. La verificación equivalente se ejecutó sobre el proyecto autorizado real (PostgREST,
+GoTrue y RLS incluidos), que es más estricta que la pila local. Backup de datos de aplicación
+creado con DPAPI antes de los cambios; sigue sin cubrir Auth/PITR ni recuperación completa.
+No se marca PF-014 como Done: faltan dos dispositivos reales en campo y aceptación física.
+
 ## Búsqueda por nombre en `segunda-version-con-supabase` — 02/12/2026
 
 - La entrada Social de Integrante 3 abre el Social conectado a Supabase.
