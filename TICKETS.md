@@ -36,7 +36,7 @@ La numeración PF es operativa y no sustituye los IDs RF/B/T del informe.
   Comunidad reúne las publicaciones; Ciudad mantiene los registros propios. El estado
   de aceptación de los cuatro tickets se resume en [ESTADO_ENTREGA.md](ESTADO_ENTREGA.md).
 - Estados: Backlog → To Do → Análisis → Desarrollo → Testing → Despliegue → Done.
-- Límites: To Do 5; Análisis 2; Desarrollo 3; Testing 2; Despliegue 1. WIP activo máximo 8.
+- Límites: To Do 5; Análisis 2; Desarrollo 4; Testing 2; Despliegue 1. WIP activo máximo 8.
 - No mover a Done sin criterios verificados y evidencia. Una prueba escrita no equivale a una prueba ejecutada.
 - Una tarjeta activa por responsable; dividir tareas grandes antes de iniciarlas.
 - Los responsables humanos y las fechas se acuerdan con el equipo; no se inventan asignaciones ni reuniones.
@@ -57,8 +57,8 @@ La numeración PF es operativa y no sustituye los IDs RF/B/T del informe.
 | PF-010 | Cuenta y perfil social | RF16; B20 parcial | PF-001 | Auth/OTP Android y recepción real de correo en escritorio probados; aceptación en teléfono pendiente |
 | PF-011 | Seguridad remota y borrado de cuenta | RF16; B20; anexo B | PF-010 | Borrado, purga de uso de IA y respaldo de aplicación probados; recuperación y retención fuera del equipo pendientes |
 | PF-012 | Gateway de IA y asesor semanal | RF08; B07 | PF-005/010/011 | Solo foto/cuota para PF-015; una inferencia sintética real aprobada, quedan cinco fotos consentidas; resto Backlog |
-| PF-013 | Corredores, solicitudes, chat y bloqueo | RF13; B17 | PF-003/010/011/012 | Backlog |
-| PF-014 | Zonas y competencia semanal | RF12; B16 | PF-003/010/011 | Backlog |
+| PF-013 | Corredores, solicitudes, chat y bloqueo | RF13; B17 | PF-003/010/011/012 | Implementación local con IA `moderate`; migración cloud, dispositivos y aceptación física pendientes |
+| PF-014 | Zonas y competencia semanal | RF12; B16 | PF-003/010/011 | Implementación local compilada; migración cloud, dos corredores y pruebas adversariales pendientes |
 | PF-015 | Plogging y reportes urbanos | RF14; B18 | PF-010/011/012 | Flujo guiado implementado y backend cloud probado; Gemini/fotos reales pendientes |
 | PF-016 | Reporte PDF sin internet | RF11; B09 | PF-003/005/008 | Backlog |
 | PF-017 | Aclimatación orientativa | RF09; B13 | PF-001/002 | Backlog, opcional en informe |
@@ -285,6 +285,17 @@ Moderación efectiva en servidor, no evadible llamando directamente a la tabla.
 Bloquear elimina match/mensajes y oculta ambas ubicaciones.
 **Evidencia:** dos dispositivos; pruebas de RLS, chat, ignorar, moderación y bloqueo.
 
+Implementación local el 30/11/2026: migraciones `202611300002_social.sql` y
+`202611300003_social_ai_moderation.sql`, RLS y RPCs de presencia, follows, matches, bloqueo y
+chat; 62 pruebas pgTAP sociales y 117 totales aprobadas. Android integra pestaña Social,
+ViewModel, preferencia opt-in y publicación durante actividad.
+El chat combina moderación determinista y la tarea IA `moderate`; `send_message` fue eliminado
+y solo la función service-only `send_moderated_message` inserta, llamada desde `social-message`.
+Las 16 pruebas Node del gateway pasan con Google simulado; falta inferencia real y migración
+cloud. En API 36 se abrieron Inicio y Social; 22 instrumentadas pasaron, 1 cloud se omitió y 9
+de navegación fallaron por Espresso/API 36, no por un fallo funcional observado.
+No se marca Done sin dos dispositivos, RLS cloud y aceptación física.
+
 ## PF-014 — Zonas
 
 **Aceptación:** celdas de 0,001°; servidor calcula ID desde latitud/longitud.
@@ -292,6 +303,8 @@ Cola local de metros pendientes, reintentos idempotentes y máximo 500 m por lla
 El cliente no puede imponer dueño, puntos, semana ni celdas falsas.
 Semana desde lunes 00:00 America/La_Paz; empate visible como disputa.
 **Evidencia:** dos corredores en una celda, cambio de semana y pruebas adversariales.
+Implementación local compilada el 30/11/2026 con `ZonePolicyTest` y cola Room v4; la migración
+SQL aún no está aplicada al proyecto Supabase y la aceptación sigue pendiente.
 
 ## PF-015 — Ciudad
 

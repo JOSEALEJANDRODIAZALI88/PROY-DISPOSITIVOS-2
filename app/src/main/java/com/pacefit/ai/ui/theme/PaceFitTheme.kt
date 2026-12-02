@@ -34,8 +34,6 @@ object PaceColors {
     val Success = Color(0xFF91D4B3)
     val Info = Color(0xFF94C6FF)
     val Warning = Color(0xFFFFC68B)
-
-    // Compatibilidad para vistas del módulo Integrante 3
     val Coral = Color(0xFFFF5C58)
     val Apricot = Color(0xFFFF9180)
     val OnCoral = Color(0xFF190C10)

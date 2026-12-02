@@ -47,7 +47,7 @@ class LocalStorageTest {
     private fun open() {
         database = Room.databaseBuilder(context, HealthDatabase::class.java, name)
             .addMigrations(HealthDatabase.MIGRATION_1_2, HealthDatabase.MIGRATION_2_3,
-                HealthDatabase.MIGRATION_3_4, HealthDatabase.MIGRATION_4_5).build()
+                HealthDatabase.MIGRATION_3_4, HealthDatabase.MIGRATION_4_5, HealthDatabase.MIGRATION_5_6).build()
         photos = PrivatePhotoStore(context, root)
         repository = LocalRepository(database, photos, context.getDatabasePath(name))
     }
@@ -80,8 +80,8 @@ class LocalStorageTest {
             execSQL("INSERT INTO health_profile VALUES (1, 70.5, 175.0, 25, 'UNSPECIFIED', 123)")
             close()
         }
-        migration.runMigrationsAndValidate(name, 5, true, HealthDatabase.MIGRATION_1_2, HealthDatabase.MIGRATION_2_3,
-            HealthDatabase.MIGRATION_3_4, HealthDatabase.MIGRATION_4_5).use { db ->
+        migration.runMigrationsAndValidate(name, 6, true, HealthDatabase.MIGRATION_1_2, HealthDatabase.MIGRATION_2_3,
+            HealthDatabase.MIGRATION_3_4, HealthDatabase.MIGRATION_4_5, HealthDatabase.MIGRATION_5_6).use { db ->
             db.query("SELECT weightKg FROM health_profile WHERE id = 1").use {
                 assertTrue(it.moveToFirst())
                 assertEquals(70.5, it.getDouble(0), 0.001)

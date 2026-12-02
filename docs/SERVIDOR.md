@@ -7,6 +7,9 @@ El **25/11/2026**, con autorización del propietario, se creó y desplegó **Pac
 - API: <https://ymfypllkcrqwfwihqzpf.supabase.co>.
 - Panel: <https://supabase.com/dashboard/project/ymfypllkcrqwfwihqzpf>.
 - Cuatro migraciones y cuatro Edge Functions desplegadas; bucket `city-photos` privado y cron de retención activo.
+  El 30/11/2026 se prepararon en el repositorio `202611300001_zones.sql` (PF-014),
+  `202611300002_social.sql`, `202611300003_social_ai_moderation.sql` y la función
+  `social-message`, **sin aplicarlas** todavía al proyecto.
 - 27 comprobaciones reales por HTTPS aprobadas con tres cuentas desechables propias.
 - Confirmación por correo **activada**, mínimo 10 caracteres. SMTP Gmail guardado;
   recepción real, OTP público, renovación/cierre y limpieza de cuenta aprobados con el asistente
@@ -170,7 +173,7 @@ Comprobaciones de herramientas sin credenciales ni inferencia:
 python scripts/check-gemini.py --check-ui
 python -m unittest discover -s scripts -p 'test_*.py'
 node --experimental-strip-types --test scripts/test-ai-gateway.mjs
-npx --yes deno check supabase/functions/ai-gateway/index.ts supabase/functions/city-submit/index.ts supabase/functions/city-delete/index.ts supabase/functions/account-delete/index.ts
+npx --yes deno check supabase/functions/ai-gateway/index.ts supabase/functions/city-submit/index.ts supabase/functions/city-delete/index.ts supabase/functions/account-delete/index.ts supabase/functions/social-message/index.ts
 ```
 
 El analizador de tiempos GPS está documentado en [ACEPTACION_FISICA.md](ACEPTACION_FISICA.md).
@@ -358,10 +361,13 @@ No acreditan acceso Gmail, envío de correo ni inferencia real.
 Para IA local usar `functions serve --env-file .env`. No guardar `service_role` en ese archivo ni
 enviar claves por chat. Supabase inyecta las variables internas de servidor a sus funciones.
 
-`ai-gateway` admite únicamente `task: "photo"` para PF-015. Las otras cinco tareas/asesor semanal
-de PF-012 siguen fuera de esta entrega. El servidor valida tamaño/JPEG, elimina metadata otra vez,
-limita atómicamente a **40 solicitudes por usuario/hora**, restringe etiquetas y valida la respuesta.
-Sin clave/modelo, cuota agotada, imagen insegura, respuesta inválida o caída, informa error;
+`ai-gateway` admite `task: "photo"` para PF-015 y `task: "moderate"` para el chat de PF-013.
+`social-message` autentica, modera el texto, reserva cuota y llama a `send_moderated_message`,
+ejecutable solo por `service_role`; `send_message` fue eliminado para que la moderación no se
+pueda saltar con una RPC directa. Las otras cuatro tareas/asesor semanal de PF-012 siguen fuera
+de esta entrega. El servidor valida tamaño/JPEG, elimina metadata otra vez, limita atómicamente
+a **40 solicitudes por usuario/hora**, restringe etiquetas y valida la respuesta. Sin
+clave/modelo, cuota agotada, contenido inseguro, respuesta inválida o caída, informa error;
 la clasificación manual sigue disponible. No devuelve resultados ficticios.
 
 ## 4. Configurar y construir Android

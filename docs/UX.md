@@ -1,10 +1,14 @@
 # PaceFit — Organización por tareas
 
-## Navegación simplificada en `0.3.0-beta.4`
+## Navegación simplificada en `0.3.0-beta.5`
 
-- **Inicio** resume los registros del teléfono y ofrece volver a una actividad pendiente.
+- **Inicio** resume los registros del teléfono, ofrece volver a una actividad pendiente y
+  abre **Zonas y ranking** (PF-014).
 - **Actividad** agrupa la grabación y su historial. **Ciudad** reúne el mapa de consulta,
   la creación de recogidas y avisos, y los registros propios.
+- **Social** (PF-013) queda entre Actividad y Ciudad: visibilidad opt-in durante la actividad,
+  corredores a 1500 m, solicitudes, matches, bloqueo y chat moderado en servidor. No comparte
+  salud, rutas, fotos ni coordenadas exactas.
 - **Comunidad** reúne las publicaciones compartidas y sus detalles en un mapa o lista.
   El acceso contextual a Cuenta o Editar perfil solo aparece si hace falta para consultarlas.
 - **Perfil** reúne el perfil social y el acceso al perfil de salud. El nombre, la foto y la
@@ -51,8 +55,8 @@ haya publicaciones en el mapa; solo un arrastre real desactiva el seguimiento.
 | Ciudad | Explorar el mapa o la lista | Recoger residuos, reportar un problema y Mis registros |
 | Perfil | Consultar/editar medidas privadas | Mi cuenta, Ajustes y Privacidad y datos |
 
-El historial ya no ocupa la pantalla de grabación. SQLite sigue disponible en
-**Perfil → Ajustes → Avanzado → Ver tablas SQLite y directorios**.
+El historial ya no ocupa la pantalla de grabación. Las tablas SQLite se inspeccionan desde
+**Android Studio → App Inspection → Database Inspector**.
 Las preferencias técnicas de transporte quedan en Avanzado, no antes del mapa.
 Las medidas se agrupan separadas de la información personal. La eliminación de cuenta
 se despliega explícitamente dentro de Mi cuenta; no es la acción principal del perfil.

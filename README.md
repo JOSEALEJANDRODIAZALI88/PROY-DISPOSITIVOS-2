@@ -1,12 +1,12 @@
 # PaceFit AI
 
-Android en español · **0.3.0-beta.5** · rama `integrante-4-diaz`.
+Android en español · **0.3.0-beta.5 + PF-013/PF-014 local** · rama `integrante-1-ronald`.
 Fuente: [`recursos/PaceFit_AI_informe_final_Kanban.docx`](recursos/PaceFit_AI_informe_final_Kanban.docx).
 
 Instalación, demostración y criterios de cierre de los cuatro tickets:
 **[Entrega de fase del Integrante 4](ESTADO_ENTREGA.md)**.
 
-## Navegación de la app
+## Una interfaz, seis espacios
 
 La revisión UX beta3 prioriza tareas: mapa visible antes de grabar, **Mi ubicación** con
 precisión real, controles de grabación separados del historial, registro de lugares
@@ -20,10 +20,22 @@ el punto de ubicación, fuente al 200 % y avisos de permisos, GPS desactivado y 
 Esto no sustituye la aceptación en teléfonos ni una prueba de usabilidad con personas.
 Los resultados beta2 de abajo son históricos.
 
+La integración local PF-013 añade la entrada **Social** entre Actividad y Ciudad:
+presencia opt-in solo durante actividad, corredores a 1500 m con coordenadas redondeadas,
+solicitudes, matches, bloqueo bidireccional y chat con moderación determinista + IA `moderate`
+en servidor. PF-014 añade **Zonas y ranking** desde Inicio, con metros agregados por celda.
+Las migraciones `202611300001_zones.sql`, `202611300002_social.sql` y
+`202611300003_social_ai_moderation.sql` y sus pruebas pgTAP están validadas en Supabase local;
+la migración cloud, dos dispositivos y la aceptación física siguen pendientes. No se marcan
+PF-013 ni PF-014 como Done. La compilación actual aprobó 49 unitarias, Lint sin errores y el APK
+de pruebas. En el emulador API 36 se abrieron Inicio y Social; 22 instrumentadas pasaron, 1 cloud
+se omitió y 9 de navegación fallaron por una incompatibilidad de Espresso con API 36
+(`InputManager.getInstance`), no por un fallo funcional observado.
+
 La edición visual sigue el kit local `recursos/estetica`: fondo burdeos oscuro, coral,
 tarjetas con degradado, controles redondeados e ilustración nativa decorativa.
-Las 36 vistas y métricas ficticias del prototipo no se presentan como funcionalidades.
-Detalle: [`docs/ESTETICA.md`](docs/ESTETICA.md).
+Se mantienen las seis secciones reales; las 36 vistas y métricas ficticias del prototipo
+no se presentan como funcionalidades. Detalle: [`docs/ESTETICA.md`](docs/ESTETICA.md).
 
 - **Inicio:** resumen de tus registros y acceso para retomar una actividad sin finalizar.
 - **Actividad:** iniciar, pausar, continuar y finalizar; notificación de grabación, GPS con pantalla
@@ -31,6 +43,9 @@ Detalle: [`docs/ESTETICA.md`](docs/ESTETICA.md).
   Los segmentos vehículo/no determinado se conservan y no suman metros deportivos.
   El detector combina velocidad, pasos disponibles y actividad indicada por el usuario; no equivale
   a reconocimiento automático validado en campo.
+- **Social:** comunidad opt-in con presencia aproximada solo durante actividad. Permite seguir,
+  aceptar/ignorar solicitudes, crear matches mutuos, bloquear y conversar con moderación en servidor.
+  No comparte salud, rutas ni coordenadas exactas.
 - **Ciudad:** mapa de consulta y registros propios. Alta guiada:
   foto → clasificación manual o sugerencia automática corregible → ubicación → guardado.
   La IA es opcional y su autorización se recuerda para esa cuenta en el teléfono.
@@ -42,7 +57,7 @@ Detalle: [`docs/ESTETICA.md`](docs/ESTETICA.md).
 
 Los formularios de plogging e incidencias no comparten borradores. Los historiales muestran
 resultados progresivamente sin truncar los totales a las primeras 50/200 filas.
-Se mantienen los datos existentes mediante migraciones Room 1→2→3→4→5, sin reiniciar la base.
+Se mantienen los datos existentes mediante migraciones Room 1→2→3→4→5→6, sin reiniciar la base.
 
 ## Estado real
 
@@ -56,6 +71,10 @@ La integración anterior se probó contra ese servidor desde Android 8 y 15.
 La revisión UX beta3 recompiló correctamente: 44 unitarias y Lint sin errores
 (19 advertencias). Las 28 instrumentadas aprobaron en cada API 26 y 35 sobre el mismo APK,
 con borrado real de la cuenta de prueba verificado en el servidor.
+Las migraciones de zonas PF-014 y sociales PF-013 están preparadas en el repositorio,
+sin aplicar aún al proyecto cloud. La implementación local de PF-014 añade 5 unitarias de
+política de zonas (49 en total) y 3 instrumentadas de cola, compiladas pero todavía sin
+ejecutar; no se acredita aún la aceptación de zonas.
 La URL y clave pública están configuradas localmente, nunca la clave de servidor.
 El **27/11/2026** se conectaron la clave y el modelo Gemini privadamente al servidor;
 su presencia se verificó sin mostrar valores.
@@ -104,7 +123,7 @@ Guía completa: **[`docs/SERVIDOR.md`](docs/SERVIDOR.md)**.
 
 El proyecto del propietario ya está desplegado. Para otra instalación:
 1. Crear un proyecto Supabase y aplicar `supabase/migrations`.
-2. Desplegar las cinco Edge Functions; configurar SMTP manteniendo la confirmación por correo.
+2. Desplegar las Edge Functions (incluida `social-message`); configurar SMTP manteniendo la confirmación por correo.
 3. Configurar `SUPABASE_URL` HTTPS y `SUPABASE_ANON_KEY` pública en `local.properties` y recompilar.
 4. Guardar `GEMINI_API_KEY` y `GEMINI_MODEL` **solo en los secretos del servidor**.
 
@@ -157,8 +176,9 @@ Registro sin datos sensibles en `app/build/verification/email-delivery/`; client
 no una prueba de la UI Android en teléfono.
 Guía para el GPS y otras pruebas físicas: [`docs/ACEPTACION_FISICA.md`](docs/ACEPTACION_FISICA.md).
 
-Las herramientas posteriores aprobaron **83 pruebas Python**, **12 pruebas Node del gateway**
-(Google simulado) y tipos Deno en las cuatro Edge Functions. La regresión HTTPS de Ciudad
+Las herramientas posteriores aprobaron **83 pruebas Python**, **16 pruebas Node del gateway**
+(Google simulado) y tipos Deno en las cinco Edge Functions (cuatro desplegadas y la nueva
+`social-message`). La regresión HTTPS de Ciudad
 comprobó foto preexistente intacta, publicación idempotente y puntos sin duplicar. También aprobaron un ensayo real de
 respaldo cifrado/restauración de aplicación en PostgreSQL aislado, excluyendo una
 cuenta realmente eliminada. La tarea limitada del usuario actual está instalada

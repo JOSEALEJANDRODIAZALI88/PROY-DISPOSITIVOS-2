@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 6,
-    "identityHash": "def552424e03dd6daeaa59639edff16b",
+    "identityHash": "7b791cc8b5468badb68fd5a417cfef14",
     "entities": [
       {
         "tableName": "health_profile",
@@ -233,7 +233,7 @@
       },
       {
         "tableName": "local_settings",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `detectionWindowSeconds` INTEGER NOT NULL, `citySetupSeen` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `detectionWindowSeconds` INTEGER NOT NULL, `sharePresence` INTEGER NOT NULL DEFAULT 0, `citySetupSeen` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -246,6 +246,13 @@
             "columnName": "detectionWindowSeconds",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "sharePresence",
+            "columnName": "sharePresence",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
           },
           {
             "fieldPath": "citySetupSeen",
@@ -487,6 +494,54 @@
         }
       },
       {
+        "tableName": "pending_zone_meters",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`requestId` TEXT NOT NULL, `latitude` REAL NOT NULL, `longitude` REAL NOT NULL, `meters` REAL NOT NULL, `createdAt` INTEGER NOT NULL, `attempts` INTEGER NOT NULL, PRIMARY KEY(`requestId`))",
+        "fields": [
+          {
+            "fieldPath": "requestId",
+            "columnName": "requestId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "latitude",
+            "columnName": "latitude",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "longitude",
+            "columnName": "longitude",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "meters",
+            "columnName": "meters",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "attempts",
+            "columnName": "attempts",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "requestId"
+          ]
+        }
+      },
+      {
         "tableName": "social_profile",
         "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `userId` TEXT NOT NULL, `photoName` TEXT, `isPublic` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
@@ -632,7 +687,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'def552424e03dd6daeaa59639edff16b')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7b791cc8b5468badb68fd5a417cfef14')"
     ]
   }
 }

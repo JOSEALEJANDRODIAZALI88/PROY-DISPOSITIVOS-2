@@ -57,6 +57,8 @@ import org.osmdroid.views.overlay.Polygon
 import org.osmdroid.views.overlay.Polyline
 
 data class MapPin(val id: String, val latitude: Double, val longitude: Double, val label: String)
+data class MapZone(val cellId: String, val south: Double, val west: Double, val north: Double, val east: Double,
+    val ownerId: String, val meters: Double, val disputed: Boolean, val mine: Boolean)
 
 @Composable
 private fun mapOnline(): Boolean {
@@ -152,7 +154,7 @@ private class MapCamera(initialCenter: GeoPoint?, initialZoom: Double) {
 @Composable
 fun MapPanel(modifier: Modifier = Modifier,
     points: List<RoutePointEntity> = emptyList(), segments: List<TransportSegmentEntity> = emptyList(),
-    pins: List<MapPin> = emptyList(), onPin: (String) -> Unit = {},
+    pins: List<MapPin> = emptyList(), zones: List<MapZone> = emptyList(), onPin: (String) -> Unit = {},
     location: MapLocationState? = null, onLocate: (() -> Unit)? = null,
     onSelect: ((Coordinates) -> Unit)? = null, mapHeight: Dp = 300.dp, title: String = "Mapa",
     initialCenter: GeoPoint? = null) {
@@ -170,7 +172,7 @@ fun MapPanel(modifier: Modifier = Modifier,
         }
     }
     val viewport: @Composable (Modifier, Boolean, () -> Unit) -> Unit = { size, full, close ->
-        MapViewport(size, points, segments, pins, { id ->
+        MapViewport(size, points, segments, pins, zones, { id ->
             if (full) close()
             onPin(id)
         }, location, locate, onSelect?.let { select ->
@@ -213,7 +215,7 @@ fun MapPanel(modifier: Modifier = Modifier,
 
 @Composable
 private fun MapViewport(modifier: Modifier, points: List<RoutePointEntity>, segments: List<TransportSegmentEntity>,
-    pins: List<MapPin>, onPin: (String) -> Unit, location: MapLocationState?, onLocate: (() -> Unit)?,
+    pins: List<MapPin>, zones: List<MapZone>, onPin: (String) -> Unit, location: MapLocationState?, onLocate: (() -> Unit)?,
     onSelect: ((Coordinates) -> Unit)?, camera: MapCamera, onExpand: (() -> Unit)?) {
     val context = LocalContext.current
     val link = LocalUriHandler.current
@@ -246,8 +248,9 @@ private fun MapViewport(modifier: Modifier, points: List<RoutePointEntity>, segm
             controller.setCenter(camera.center)
         }
     }
-    val positions = remember(points, pins) {
-        points.map { GeoPoint(it.latitude, it.longitude) } + pins.map { GeoPoint(it.latitude, it.longitude) }
+    val positions = remember(points, pins, zones) {
+        points.map { GeoPoint(it.latitude, it.longitude) } + pins.map { GeoPoint(it.latitude, it.longitude) } +
+            zones.map { GeoPoint((it.south + it.north) / 2, (it.west + it.east) / 2) }
     }
     fun fit() {
         if (positions.isEmpty()) return
@@ -312,6 +315,23 @@ private fun MapViewport(modifier: Modifier, points: List<RoutePointEntity>, segm
                 }
                 override fun longPressHelper(p: GeoPoint) = singleTapConfirmedHelper(p)
             }))
+            zones.forEach { zone ->
+                it.overlays.add(Polygon().apply {
+                    setPoints(listOf(GeoPoint(zone.south, zone.west), GeoPoint(zone.south, zone.east),
+                        GeoPoint(zone.north, zone.east), GeoPoint(zone.north, zone.west)))
+                    fillPaint.color = when {
+                        zone.disputed -> Color.argb(95, 255, 198, 139)
+                        zone.mine -> Color.argb(95, 255, 92, 88)
+                        else -> Color.argb(55, 148, 198, 255)
+                    }
+                    outlinePaint.color = when {
+                        zone.disputed -> Color.rgb(255, 198, 139)
+                        zone.mine -> Color.rgb(255, 92, 88)
+                        else -> Color.rgb(148, 198, 255)
+                    }
+                    outlinePaint.strokeWidth = 4f
+                })
+            }
             it.overlays.addAll(route)
             val routeEnds = if (points.isEmpty()) emptyList() else listOf(
                 MapPin("start", points.first().latitude, points.first().longitude, "Inicio del recorrido"),

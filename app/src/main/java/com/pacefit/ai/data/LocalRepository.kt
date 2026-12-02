@@ -36,6 +36,7 @@ class LocalRepository(
     val segments get() = dao.observeSegments()
     val plogging get() = dao.observePlogging()
     val reports get() = dao.observeReports()
+    val pendingZones get() = dao.observeZoneMeterCount()
     val cityPreferences get() = combine(dao.observeSettings(), dao.observePhotoAiPreferences()) { settings, choices ->
         CityPreferences(settings?.citySetupSeen ?: false, choices.associate { it.userId to it.enabled })
     }
@@ -83,7 +84,15 @@ class LocalRepository(
 
     suspend fun saveWindow(seconds: Int) = locked {
         require(seconds in 15..120)
-        dao.saveSettings((dao.settings() ?: LocalSettingsEntity()).copy(detectionWindowSeconds = seconds))
+        val old = dao.settings() ?: LocalSettingsEntity()
+        dao.saveSettings(old.copy(detectionWindowSeconds = seconds))
+    }
+
+    suspend fun presenceEnabled(): Boolean = locked { dao.settings()?.sharePresence == true }
+
+    suspend fun setPresenceEnabled(enabled: Boolean) = locked {
+        val old = dao.settings() ?: LocalSettingsEntity()
+        dao.saveSettings(old.copy(sharePresence = enabled))
     }
 
     suspend fun saveCityPreferences(setupSeen: Boolean, photoAi: PhotoAiPreference?) = locked {
@@ -173,6 +182,7 @@ class LocalRepository(
             dao.deletePlogging()
             dao.deleteReports()
             dao.deleteSettings()
+            dao.deleteZoneMeters()
             dao.deletePhotoAiPreferences()
             database.profileDao().delete()
             database.socialProfileDao().delete()
@@ -195,6 +205,10 @@ class LocalRepository(
         }
     }
 
+    internal suspend fun zoneQueue(): List<PendingZoneMeterEntity> = locked { dao.pendingZoneMeters() }
+    internal suspend fun zoneSent(requestId: String) = locked { dao.deleteZoneMeter(requestId) }
+    internal suspend fun zoneFailed(requestId: String) = locked { dao.retryZoneMeter(requestId) }
+
     internal suspend fun <T> access(block: suspend () -> T): T = locked(block)
 
     private fun validateCoordinates(coordinates: Coordinates) {
@@ -213,6 +227,6 @@ class LocalRepository(
     companion object {
         val TABLES = listOf("health_profile", "transport_segments", "plogging_entries", "urban_reports",
             "local_settings", "activity_sessions", "route_points", "session_segments", "city_publications",
-            "social_profile", "photo_ai_preferences")
+            "pending_zone_meters", "social_profile", "photo_ai_preferences")
     }
 }

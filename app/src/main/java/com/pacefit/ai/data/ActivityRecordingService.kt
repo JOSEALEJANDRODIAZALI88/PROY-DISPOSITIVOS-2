@@ -47,6 +47,7 @@ class ActivityRecordingService : Service() {
     private var monitor: ForegroundMovementMonitor? = null
     private var hint = ActivityHint.UNKNOWN
     private var lastTick = 0L
+    private var lastPresenceAt = 0L
     private var ticker: Job? = null
 
     override fun onCreate() {
@@ -93,6 +94,7 @@ class ActivityRecordingService : Service() {
                             else app.activityRepository.unfinished()?.let { app.activityRepository.change(it.id, "ACTIVE") }
                         val current = requireNotNull(session)
                         lastTick = SystemClock.elapsedRealtime()
+                        lastPresenceAt = 0L
                         monitor = ForegroundMovementMonitor(this, app.localRepository.windowSeconds(), { hint },
                             onReading = { speed, _ -> ActivityRecording.mutable.update { it.copy(speedKmh = speed) } },
                             onSegment = { value -> commands.trySend { app.activityRepository.segment(current.id, value) } },
@@ -105,15 +107,20 @@ class ActivityRecordingService : Service() {
                                         altitudeMeters = if (location.hasAltitude()) location.altitude else null,
                                         pressureHpa = pressure), 0)
                                 }
-                             },
-                             onSteps = { delta -> ActivityRecording.mutable.update { state ->
-                                 if (state.sessionId == current.id && state.running)
-                                     state.copy(steps = (state.steps ?: 0L) + delta)
-                                 else state
-                              } },
-                             onPendingSegment = { segment ->
-                                 ActivityRecording.mutable.update { it.copy(pendingSegment = segment) }
-                             })
+                                val now = SystemClock.elapsedRealtime()
+                                if (now - lastPresenceAt >= 15_000) {
+                                    lastPresenceAt = now
+                                    app.publishPresence(location.latitude, location.longitude)
+                                }
+                            },
+                            onSteps = { delta -> ActivityRecording.mutable.update { state ->
+                                if (state.sessionId == current.id && state.running)
+                                    state.copy(steps = (state.steps ?: 0L) + delta)
+                                else state
+                            } },
+                            onPendingSegment = { segment ->
+                                ActivityRecording.mutable.update { it.copy(pendingSegment = segment) }
+                            })
                         val previousSteps = ActivityRecording.state.value.takeIf { it.sessionId == current.id }?.steps
                         ActivityRecording.mutable.value = RecordingState(current.id, true,
                             status = "Esperando GPS preciso…", steps = previousSteps)
@@ -136,6 +143,7 @@ class ActivityRecordingService : Service() {
                     val wasRunning = monitor != null
                     stopAndSaveSegment()
                     if (wasRunning) persistTime("PAUSED")
+                    app.clearPresence()
                     ActivityRecording.mutable.update {
                         it.copy(running = false, speedKmh = null, pendingSegment = null, status = "En pausa")
                     }
@@ -145,8 +153,11 @@ class ActivityRecordingService : Service() {
                     val wasRunning = monitor != null
                     stopAndSaveSegment()
                     if (session == null) session = app.activityRepository.unfinished()
-                    session?.let { session = app.activityRepository.change(it.id, "FINISHED",
-                        if (wasRunning) elapsed() else 0) }
+                    session?.let {
+                        session = app.activityRepository.change(it.id, "FINISHED", if (wasRunning) elapsed() else 0)
+                        runCatching { app.activityRepository.creditZones(it.id) }
+                    }
+                    app.clearPresence()
                     ActivityRecording.mutable.value = RecordingState(status = "Actividad guardada")
                     stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
                 }
@@ -194,6 +205,7 @@ class ActivityRecordingService : Service() {
                     status = "Actividad interrumpida; continúa desde la app.")
             }
             session?.let { app.recordInterruption(it.id, elapsed()) }
+            app.clearPresence()
         }
         scope.cancel()
         super.onDestroy()

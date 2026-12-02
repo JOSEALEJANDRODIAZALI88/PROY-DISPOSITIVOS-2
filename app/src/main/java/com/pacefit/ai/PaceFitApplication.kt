@@ -37,6 +37,16 @@ open class PaceFitApplication : Application() {
     internal fun recordInterruption(id: String, extraMillis: Long) {
         scope.launch { runCatching { activityRepository.change(id, "INTERRUPTED", extraMillis) } }
     }
+    internal fun publishPresence(latitude: Double, longitude: Double) {
+        scope.launch {
+            runCatching {
+                if (localRepository.presenceEnabled()) remoteRepository.publishRunnerPosition(latitude, longitude)
+            }
+        }
+    }
+    internal fun clearPresence() {
+        scope.launch { runCatching { remoteRepository.clearRunnerPosition() } }
+    }
     lateinit var initialization: Job
         private set
     var accountRecoveryError: Boolean = false

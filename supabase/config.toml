@@ -37,6 +37,9 @@ file_size_limit = "2MiB"
 [functions.ai-gateway]
 verify_jwt = false
 
+[functions.social-message]
+verify_jwt = false
+
 [functions.city-submit]
 verify_jwt = false
 

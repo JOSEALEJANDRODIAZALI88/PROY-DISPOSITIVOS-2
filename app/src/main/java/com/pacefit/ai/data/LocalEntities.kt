@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Upsert
@@ -49,7 +50,18 @@ data class UrbanReportEntity(
 data class LocalSettingsEntity(
     @PrimaryKey val id: Int = 1,
     val detectionWindowSeconds: Int = 30,
+    @ColumnInfo(defaultValue = "0") val sharePresence: Boolean = false,
     @ColumnInfo(defaultValue = "0") val citySetupSeen: Boolean = false,
+)
+
+@Entity(tableName = "pending_zone_meters")
+data class PendingZoneMeterEntity(
+    @PrimaryKey val requestId: String,
+    val latitude: Double,
+    val longitude: Double,
+    val meters: Double,
+    val createdAt: Long,
+    val attempts: Int = 0,
 )
 
 @Entity(tableName = "photo_ai_preferences")
@@ -101,6 +113,23 @@ interface LocalDao {
 
     @Query("SELECT photoName FROM plogging_entries")
     suspend fun ploggingPhotos(): List<String>
+
+    @Query("SELECT * FROM pending_zone_meters ORDER BY createdAt, requestId")
+    suspend fun pendingZoneMeters(): List<PendingZoneMeterEntity>
+
+    @Query("SELECT COUNT(*) FROM pending_zone_meters")
+    fun observeZoneMeterCount(): Flow<Int>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertZoneMeter(entry: PendingZoneMeterEntity)
+
+    @Query("DELETE FROM pending_zone_meters WHERE requestId = :requestId")
+    suspend fun deleteZoneMeter(requestId: String)
+
+    @Query("UPDATE pending_zone_meters SET attempts = attempts + 1 WHERE requestId = :requestId")
+    suspend fun retryZoneMeter(requestId: String)
+
+    @Query("DELETE FROM pending_zone_meters") suspend fun deleteZoneMeters()
 
     @Query("DELETE FROM transport_segments") suspend fun deleteSegments()
     @Query("DELETE FROM plogging_entries") suspend fun deletePlogging()
