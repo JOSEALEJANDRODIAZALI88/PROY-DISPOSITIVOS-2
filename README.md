@@ -24,9 +24,10 @@ La integración local PF-013 añade la entrada **Social** entre Actividad y Ciud
 presencia opt-in solo durante actividad, corredores a 1500 m con coordenadas redondeadas,
 solicitudes, matches, bloqueo bidireccional y chat con moderación determinista + IA `moderate`
 en servidor. PF-014 añade **Zonas y ranking** desde Inicio, con metros agregados por celda.
-Las migraciones `202611300001_zones.sql`, `202611300002_social.sql` y
+Las migraciones `202611300004_zones.sql`, `202611300002_social.sql` y
 `202611300003_social_ai_moderation.sql` y sus pruebas pgTAP están validadas en Supabase local;
-la migración cloud, dos dispositivos y la aceptación física siguen pendientes. No se marcan
+Social y su función de chat ya están desplegados en Supabase Free. Zonas, la prueba
+con dos dispositivos y la aceptación física siguen pendientes. No se marcan
 PF-013 ni PF-014 como Done. La compilación actual aprobó 49 unitarias, Lint sin errores y el APK
 de pruebas. En el emulador API 36 se abrieron Inicio y Social; 22 instrumentadas pasaron, 1 cloud
 se omitió y 9 de navegación fallaron por una incompatibilidad de Espresso con API 36

@@ -78,7 +78,7 @@ Es una sugerencia que el usuario debe corregir y confirmar.`;
 }
 
 export function moderationRequest(text: string, model: string) {
-  if (!/^gemini-\d+(?:\.\d+)?-flash$/.test(model) || typeof text !== "string" ||
+  if (!/^gemini-\d+(?:\.\d+)?-flash(?:-lite)?$/.test(model) || typeof text !== "string" ||
       text.trim().length < 1 || text.length > 500)
     throw new GeminiFailure("GEMINI_REQUEST_REJECTED");
   const prompt = `Eres un moderador de un chat entre corredores. Evalua solo el mensaje delimitado.

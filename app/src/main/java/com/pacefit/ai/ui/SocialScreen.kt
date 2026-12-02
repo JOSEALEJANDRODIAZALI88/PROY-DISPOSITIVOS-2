@@ -151,7 +151,7 @@ fun SocialScreen(social: SocialViewModel, location: MapLocationViewModel, locate
                     state.error?.let { Notice(it, true) }
                     LazyColumn(Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 300.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (state.messages.isEmpty()) item { Text("Todavia no hay mensajes. La conversacion se modera en el servidor.",
+                        if (state.messages.isEmpty()) item { Text("Todavía no hay mensajes.",
                             style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted) }
                         items(state.messages, key = { it.id }) { message ->
                             Surface(color = if (message.senderId == mine) PaceColors.Apricot.copy(alpha = .22f)
@@ -175,7 +175,7 @@ fun SocialScreen(social: SocialViewModel, location: MapLocationViewModel, locate
                             Text("Enviar")
                         }
                     }
-                    Text("Se bloquean enlaces, correos, telefonos y caracteres de control. No compartas datos personales.",
+                    Text("Al enviar, el texto se comparte con Google Gemini para moderación. No incluyas datos personales.",
                         style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted)
                 }
             }
