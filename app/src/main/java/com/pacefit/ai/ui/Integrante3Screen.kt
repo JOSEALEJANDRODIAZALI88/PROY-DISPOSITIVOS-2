@@ -1134,7 +1134,7 @@ private fun GentleRoutesSection(
                     buildList {
                         featuredFiltered.forEach { rec ->
                             add(
-                                MapPin(
+                                RouteMapPin(
                                     latitude = rec.latitude,
                                     longitude = rec.longitude,
                                     title = rec.name,
@@ -1146,7 +1146,7 @@ private fun GentleRoutesSection(
                         }
                         savedPlaces.forEach { saved ->
                             add(
-                                MapPin(
+                                RouteMapPin(
                                     latitude = saved.latitude,
                                     longitude = saved.longitude,
                                     title = saved.label,
@@ -1158,7 +1158,7 @@ private fun GentleRoutesSection(
                         }
                         locationReading?.let { gps ->
                             add(
-                                MapPin(
+                                RouteMapPin(
                                     latitude = gps.latitude,
                                     longitude = gps.longitude,
                                     title = "Mi ubicación actual",
@@ -1530,7 +1530,7 @@ private fun GentleRoutesSection(
 
                     val comparePins = remember(comparison) {
                         listOf(
-                            MapPin(
+                            RouteMapPin(
                                 latitude = comparison.origin.latitude,
                                 longitude = comparison.origin.longitude,
                                 title = "Inicio: ${comparison.origin.name}",
@@ -1538,7 +1538,7 @@ private fun GentleRoutesSection(
                                 color = PaceColors.Info,
                                 sizeDp = 18,
                             ),
-                            MapPin(
+                            RouteMapPin(
                                 latitude = comparison.destination.latitude,
                                 longitude = comparison.destination.longitude,
                                 title = "Destino: ${comparison.destination.name}",

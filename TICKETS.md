@@ -4,12 +4,37 @@ Fuente: `recursos/PaceFit_AI_informe_final_Kanban.docx`.
 
 ## Acuerdo de entrega
 
-Se entrega primero **PF-001**, por la prioridad de disponer de una beta rápida.
-El resto del documento se conserva en el backlog; no se declara implementado.
+La primera entrega fue **PF-001**. El alcance posterior autorizado es únicamente
+**Integrante 4: PF-001, PF-007, PF-011 y PF-015**. Tras la edición local, el usuario autorizó
+rediseño integral y requisitos originales, ampliando **solo las dependencias necesarias PF-003/010/012**.
+SQLite/directorios privados se conservan. El resto del backlog no se inicia.
 La numeración PF es operativa y no sustituye los IDs RF/B/T del informe.
 
 - Rama de la primera entrega: `primera-version`.
+- Rama del alcance local del Integrante 4 (Díaz): `integrante-4-diaz`.
 - Versión inicial: `0.1.0-beta.1`.
+- Edición local implementada: `0.2.0-local.1`; no equivale al cierre de los tickets originales.
+- Integración funcional: `0.3.0-beta.1`; Supabase Free desplegado y 27 comprobaciones HTTPS
+  cloud aprobadas. SMTP/OTP Android probados y recepción real confirmada con el asistente de
+  escritorio; inferencia Gemini y aceptación física del flujo Android siguen pendientes.
+- Edición visual autorizada: `0.3.0-beta.2`, kit local burdeos/coral y componentes nativos.
+  Conserva las cuatro secciones, datos y alcance; no implementa las 36 demostraciones del kit.
+  38 unitarias y 24 instrumentadas aprobadas en cada API 26/35 sobre el mismo APK.
+  Revisión visual de las cuatro secciones, Cuenta y fuente ampliada registrada.
+  La estética no cambia los criterios pendientes ni mueve tickets a Done.
+- Revisión UX autorizada: `0.3.0-beta.3`, distribución por tareas, mapa con posición/precisión
+  efímeras y recenterado, historial de actividad separado y perfil simplificado.
+  SQLite permanece accesible en Ajustes → Avanzado. Aprobaron 44 unitarias, 28 instrumentadas
+  en cada API 26/35 sobre el APK `6826c97f…` y Lint con 0 errores/19 advertencias.
+  La distribución final evita tarjetas cortadas y botones fuera de pantalla en 411×731 dp.
+  Capturas reales revisadas: cuatro secciones/Cuenta, posición simulada con precisión,
+  fuente al 200 % y estados de permisos, GPS desactivado y falta de Internet.
+  Los resultados beta2 no se atribuyen a este APK.
+  No se amplía el backlog ni se cierran
+  pruebas físicas, fotografías Gemini o recuperación integral. Véase `docs/UX.md`.
+- Entrega de fase `0.3.0-beta.4`: APK de evaluación, código fuente y evidencias.
+  Comunidad reúne las publicaciones; Ciudad mantiene los registros propios. El estado
+  de aceptación de los cuatro tickets se resume en [ESTADO_ENTREGA.md](ESTADO_ENTREGA.md).
 - Estados: Backlog → To Do → Análisis → Desarrollo → Testing → Despliegue → Done.
 - Límites: To Do 5; Análisis 2; Desarrollo 3; Testing 2; Despliegue 1. WIP activo máximo 8.
 - No mover a Done sin criterios verificados y evidencia. Una prueba escrita no equivale a una prueba ejecutada.
@@ -20,21 +45,21 @@ La numeración PF es operativa y no sustituye los IDs RF/B/T del informe.
 
 | Ticket | Entrega | Informe | Dependencias | Estado |
 |---|---|---|---|---|
-| PF-001 | Base Android y perfil de salud local | RF01; B01 y parte de B02 | — | Testing: APK y 18 pruebas unitarias verificados; dispositivo pendiente |
+| PF-001 | Base Android y perfil de salud local | RF01; B01 y parte de B02 | — | Done en beta.4; aceptación en emulador y auditoría RF01 registradas |
 | PF-002 | Catálogo de parámetros y fuentes | T01; RNF13 | — | Backlog |
-| PF-003 | Registro de actividad y sensores | RF02; B02/B03/B04 | PF-001 | Backlog |
+| PF-003 | Registro de actividad y sensores | RF02; B02/B03/B04 | PF-001 | Dependencia implementada; FGS probado con GPS simulado, campo pendiente |
 | PF-004 | Pendiente y esfuerzo | RF03; B05 | PF-002/003 | Backlog |
 | PF-005 | Altitud, agua, UV y resumen diario | RF04; B06/B07 parcial | PF-002/003/004 | Backlog |
 | PF-006 | Pulso mediante BLE | RF05; B08 | PF-003 | Backlog |
-| PF-007 | Detección de transporte | RF06; B11 | PF-003 | Backlog |
+| PF-007 | Detección de transporte | RF06; B11 | PF-003 | Integrado con sesiones/rutas; validación de campo pendiente |
 | PF-008 | Alimentos locales y comidas | RF07; B10 | PF-001/002 | Backlog |
 | PF-009 | Comida por fotografía | RF07; B12 | PF-008/012 | Backlog |
-| PF-010 | Cuenta y perfil social | RF16; B20 parcial | PF-001 | Backlog |
-| PF-011 | Seguridad remota y borrado de cuenta | RF16; B20; anexo B | PF-010 | Backlog |
-| PF-012 | Gateway de IA y asesor semanal | RF08; B07 | PF-005/010/011 | Backlog |
+| PF-010 | Cuenta y perfil social | RF16; B20 parcial | PF-001 | Auth/OTP Android y recepción real de correo en escritorio probados; aceptación en teléfono pendiente |
+| PF-011 | Seguridad remota y borrado de cuenta | RF16; B20; anexo B | PF-010 | Borrado, purga de uso de IA y respaldo de aplicación probados; recuperación y retención fuera del equipo pendientes |
+| PF-012 | Gateway de IA y asesor semanal | RF08; B07 | PF-005/010/011 | Solo foto/cuota para PF-015; una inferencia sintética real aprobada, quedan cinco fotos consentidas; resto Backlog |
 | PF-013 | Corredores, solicitudes, chat y bloqueo | RF13; B17 | PF-003/010/011/012 | Backlog |
 | PF-014 | Zonas y competencia semanal | RF12; B16 | PF-003/010/011 | Backlog |
-| PF-015 | Plogging y reportes urbanos | RF14; B18 | PF-010/011/012 | Backlog |
+| PF-015 | Plogging y reportes urbanos | RF14; B18 | PF-010/011/012 | Flujo guiado implementado y backend cloud probado; Gemini/fotos reales pendientes |
 | PF-016 | Reporte PDF sin internet | RF11; B09 | PF-003/005/008 | Backlog |
 | PF-017 | Aclimatación orientativa | RF09; B13 | PF-001/002 | Backlog, opcional en informe |
 | PF-018 | Ruta de menor esfuerzo | RF10; B14 | PF-003/004 | Backlog, opcional en informe |
@@ -44,6 +69,81 @@ La numeración PF es operativa y no sustituye los IDs RF/B/T del informe.
 Los opcionales permanecen en el backlog porque se solicitó cubrir el documento completo,
 pero no forman parte del primer ticket.
 
+### Histórico: adaptación local `0.2.0-local.1`
+
+- PF-001: conservar CRUD, perfil único y borradores; migrar SQLite 1→2 sin pérdida.
+- PF-007: GPS preciso y pasos opcionales mientras la pantalla está visible, actividad indicada por el usuario,
+  ventana persistente 15–120 s y clasificación conservadora. Guardar vehículos/no determinados pero
+  excluirlos de futuras métricas deportivas. No sustituye el servicio de PF-003 ni constituye validación de campo.
+- PF-011: confirmar el borrado de las cinco tablas y fotos privadas, recuperarse de interrupciones,
+  mantener exclusión de backups y no añadir Internet. **No existe una cuenta remota que eliminar.**
+- PF-015: foto privada comprimida sin EXIF, ubicación GPS opcional o coordenadas manuales,
+  clasificación/consentimiento confirmados, puntos recalculados localmente, resolver/borrar reportes.
+  **Sin mapa compartido, reconocimiento por IA ni puntos verificados en servidor.**
+- Visor de tablas y rutas en la app; guía de inspección externa en `docs/SQLITE.md`.
+
+Los criterios originales que siguen abajo no se relajan ni se consideran cumplidos por esta adaptación.
+Los permisos opcionales GPS/actividad pertenecen a PF-007/PF-015; el perfil sigue sin exigirlos.
+Evidencia ejecutada y pendiente: `docs/VERIFICACION.md`. No se marcan estos tickets como Done.
+Verificación del 24/11/2026: APK compilada e instalada en emulador API 35,
+32 pruebas unitarias y 14 instrumentadas sin fallos; Lint con 0 errores y 14 advertencias.
+Esto no cierra los requisitos remotos, la aceptación manual completa ni las pruebas de campo.
+
+### Integración autorizada `0.3.0-beta.1` — 25/11/2026
+
+- Herramientas de aceptación/mantenimiento: 80 pruebas Python aprobadas y 12 Node del gateway
+  con Google simulado; tipos Deno aprobados en las cuatro funciones y regresión HTTPS de Ciudad
+  con foto preexistente, identificador repetido y puntos sin duplicar. Analizador privado de tiempos GPS,
+  diario durable de cuentas temporales y asistente consentido de cinco fotos Gemini.
+  Ensayo de respaldo de aplicación DPAPI/restauración PostgreSQL aislada aprobado:
+  excluye la cuenta eliminada, restaura foto/uso/cuota y recalcula puntos.
+  Tarea local 03:00/logon instalada sin contraseña/elevación: captura completa/purga
+  ejecutadas y resultado Windows 0. Verifica SHA/procedencia para no reutilizar un ensayo parcial.
+  No es recuperación Auth/PITR ni retención garantizada con el equipo apagado/sin sesión.
+  Inventario Free: 0 respaldos del proveedor y PITR desactivado; no se activó pago.
+  Procedimiento y límites: `docs/RESPALDOS.md`.
+  El usuario no dispone de teléfono: no se declara campo/aceptación física aprobados.
+- Cuatro secciones Inicio/Actividad/Ciudad/Perfil, iconos semánticos, navegación secundaria atrás.
+  Perfil, cuenta y datos separados; foto con vista previa y alta guiada, borradores independientes.
+- PF-003/007: servicio FGS con notificación, inicio/pausa/continuación/finalización, puntos/sesiones
+  persistentes, pasos/barómetro opcionales, mapa e historial. Clasificación conservadora, vehículos
+  y desconocidos retenidos/excluidos de metros deportivos. La actividad es indicada por el usuario,
+  no por un servicio de reconocimiento automático. No se inventan calorías ni zonas.
+- PF-010/011: Auth real y sesión cifrada en Android; RLS/Storage privado/RPC restringidas, puntos
+  generados en SQL, cuota atómica, borrado de cuenta con recibo recuperable y purga local.
+- PF-015/PF-012 photo: publicación explícita, mapa solo autenticado, foto sin EXIF, clasificación
+  manual o sugerencia corregible de Gemini; el servidor no acepta puntos del cliente.
+- Backend local: 34 pruebas SQL y 27 comprobaciones HTTP reales con tres cuentas, incluida concurrencia de cuota
+  (45 peticiones → exactamente 40 aceptadas), almacenamiento privado y borrado en cascada.
+  Supabase Free desplegado: cuatro migraciones, cuatro Edge Functions y 27 comprobaciones HTTPS aprobadas.
+  Android: revalidación del APK `a4e74835…`, 24 instrumentadas aprobadas en cada API 26 y 35
+  con conexión real a cloud y el mismo hash antes/después; cuenta temporal eliminada verificada
+  en el servidor. Instalación y apertura comprobadas en ambas API. Últimos informes guardados:
+  32 unitarias y Lint 0 errores/17 advertencias, no repetidos en esta revalidación.
+  Evidencia vigente en `docs/VERIFICACION.md`.
+- SMTP Gmail configurado y plantilla OTP desplegada, manteniendo confirmación obligatoria.
+  La prueba Android rechaza un OTP incorrecto y verifica uno de Auth, sin enviar correo.
+  El 27/11 se confirmó la clave/modelo Gemini desplegados, sin leer ni publicar sus valores.
+  Se desplegó la corrección del gateway: esquema JSON, presupuesto de salida/razonamiento
+  apropiado al modelo y errores permitidos sin datos privados ni reintentos automáticos.
+  Una llamada real controlada recibió de Google HTTP 503 `UNAVAILABLE`; no se marca
+  esa llamada como exitosa. Después se seleccionó manualmente el modelo 3.6 Flash
+  disponible/con cuota gratuita; una inferencia sintética real aprobó y se eliminó
+  su cuenta propia. No se cambiaron claves, activaron pagos ni reenviaron fotos del usuario.
+  Las cinco fotos siguen pendientes. La clasificación manual continúa disponible.
+  No se afirman pruebas de campo; la operación local de respaldos
+  aprobada arriba no acredita recuperación integral del proveedor.
+  Las cuentas de estas pruebas usan códigos generados por administración y verificados por el cliente,
+  no códigos recibidos en Gmail.
+  El primer mensaje se reportó como no recibido. Se corrigió el asistente y pasaron 13 pruebas
+  offline; un segundo envío autorizado se recibió y el usuario introdujo su código privadamente.
+  Auth público confirmó OTP, renovación/cierre y limpieza de la cuenta: evidencia real registrada
+  en `app/build/verification/email-delivery/`, sin código administrativo ni lectura de buzón.
+  El cliente de esta comprobación es de escritorio; la aceptación Android física sigue pendiente.
+  No se desactiva la confirmación ni se evita su cuota.
+  No se cambia ningún ticket a Done.
+- Las dependencias no equivalen a completar el resto de PF-012 ni reasignar todo el trabajo del equipo.
+
 ## PF-001 — Base Android y perfil de salud local
 
 **Prioridad:** alta. **Entrega:** Android 8.0+; Kotlin, Compose, Room, ViewModel y StateFlow.
@@ -51,11 +151,12 @@ pero no forman parte del primer ticket.
 ### Alcance
 
 - Proyecto Android con wrapper y comandos reproducibles.
-- Inicio, edición del perfil y pantalla informativa de próximos tickets.
+- Inicio, editor de salud y navegación integrada sin presentar el backlog como funcionalidades.
 - Perfil único local con peso, estatura, edad, sexo opcional y fecha de actualización.
 - Crear, consultar, modificar y eliminar con confirmación.
 - Validación sin cierres inesperados; soporte de coma o punto decimal.
-- Datos en almacenamiento privado; sin Internet, autenticación, analítica ni permisos sensibles.
+- Perfil en almacenamiento privado, sin requerir cuenta, Internet ni permisos para usarlo.
+  La integración añade Internet/cuenta y permisos opcionales únicamente a sus propios módulos.
 - Exclusión explícita de copias de seguridad y transferencias Android.
 
 ### Criterios de aceptación
@@ -67,7 +168,8 @@ pero no forman parte del primer ticket.
 5. Campos vacíos, números no finitos y valores fuera de los límites muestran errores.
 6. Cambiar de pestaña o rotar no pierde un formulario durante la vida del proceso.
 7. Eliminar requiere confirmación y deja el perfil vacío tras reabrir.
-8. El manifiesto no solicita Internet ni permisos sensibles. No se registran valores de salud en logs.
+8. El perfil no exige Internet, cuenta ni permisos; no se registran valores de salud en logs.
+   El manifiesto integrado declara Internet/FGS y permisos GPS/pasos/notificaciones por sus módulos autorizados.
 9. La interfaz y README identifican como pendientes las funciones fuera de este ticket.
 
 Los límites de entrada (peso 10–400 kg, estatura 50–250 cm y edad 1–120 años)
@@ -81,7 +183,10 @@ no deberán inventarlo.
 - Pruebas del estado de pantalla: `ProfileViewModelTest`.
 - Pruebas de Room, incluidas reapertura y borrado: `HealthDatabaseTest` (instrumentadas).
 - Registro de ejecución: `docs/VERIFICACION.md`.
-- Este ticket no estará en Done hasta instalar y comprobar persistencia/rotación en dispositivo o emulador.
+- Cierre en `0.3.0-beta.4` (01/12/2026): instalado en API 26 y 35; persistencia,
+  borrado y rotación comprobados en el emulador API 26, sin cuenta y con la
+  prueba de almacenamiento en modo avión. La auditoría de Supabase no encontró
+  columnas de medidas del perfil de salud.
 
 ## PF-002 — Catálogo de parámetros y fuentes
 

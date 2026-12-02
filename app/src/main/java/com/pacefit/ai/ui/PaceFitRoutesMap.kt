@@ -47,7 +47,7 @@ data class MapRouteLine(
     val title: String = "",
 )
 
-data class MapPin(
+data class RouteMapPin(
     val latitude: Double,
     val longitude: Double,
     val title: String,
@@ -65,7 +65,7 @@ private class OsmMapRenderState(
 @Composable
 fun PaceFitRoutesMap(
     lines: List<MapRouteLine>,
-    pins: List<MapPin>,
+    pins: List<RouteMapPin>,
     focusPoints: List<Pair<Double, Double>>,
     cameraKey: Any,
     modifier: Modifier = Modifier,
