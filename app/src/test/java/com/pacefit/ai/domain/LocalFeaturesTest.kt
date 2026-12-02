@@ -51,6 +51,24 @@ class LocalFeaturesTest {
         assertEquals(150.0, result.distanceMeters, 0.001)
     }
 
+    @Test fun walkingSwitchesToVehicleAndFinishKeepsTheShortTail() {
+        val detector = TransportDetector(30)
+        fun sample(second: Long, speed: Double, steps: Long) =
+            MovementReading(second * 1_000, second * 1_000, speed, steps, ActivityHint.UNKNOWN)
+
+        assertNull(detector.add(sample(0, 5.0, 0)))
+        assertNull(detector.add(sample(5, 5.0, 8)))
+        assertTrue(requireNotNull(detector.pending()).includedInMetrics)
+        val walking = requireNotNull(detector.add(sample(10, 35.0, 8)))
+        assertFalse(requireNotNull(detector.pending()).includedInMetrics)
+        val vehicle = requireNotNull(detector.finish())
+        assertEquals(TransportClass.ACTIVE, walking.classification)
+        assertEquals(TransportClass.VEHICLE, vehicle.classification)
+        assertEquals(walking.endedAt, vehicle.startedAt)
+        assertFalse(vehicle.includedInMetrics)
+        assertNull(detector.finish())
+    }
+
     @Test fun noStepSensorDoesNotBecomeProofOfVehicle() {
         val result = detect(36.0, null)
         assertEquals(TransportClass.UNKNOWN, result.classification)
@@ -68,6 +86,16 @@ class LocalFeaturesTest {
 
     @Test fun standingStillIsNotExercise() {
         assertEquals(TransportClass.UNKNOWN, detect(0.0, 0).classification)
+    }
+
+    @Test fun slowWalkingUsesGpsDisplacementEvenWhenReportedSpeedIsZero() {
+        val detector = TransportDetector(30)
+        detector.add(MovementReading(0, 0, 0.0, 0, ActivityHint.UNKNOWN))
+        detector.add(MovementReading(5_000, 5_000, 0.0, 5, ActivityHint.UNKNOWN, 3.5))
+        val live = requireNotNull(detector.pending())
+        assertEquals(TransportClass.ACTIVE, live.classification)
+        assertEquals(3.5, live.distanceMeters, 0.001)
+        assertEquals(live, detector.finish())
     }
 
     @Test fun gapsAndInvalidSpeedsResetWindow() {

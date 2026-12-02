@@ -15,9 +15,12 @@ import kotlinx.coroutines.withContext
 
 data class CloudUiState(val loaded: Boolean = false, val busy: Boolean = false, val critical: Boolean = false,
     val message: String? = null, val error: String? = null, val entries: List<SharedCityEntry> = emptyList(),
-    val more: Boolean = true, val suggestion: PhotoSuggestion? = null, val verificationEmail: String? = null,
+    val more: Boolean = true, val verificationEmail: String? = null,
     val recoveryNeeded: Boolean = false, val publicName: String? = null,
-    val loadingFeed: Boolean = false, val feedError: String? = null)
+    val loadingFeed: Boolean = false, val feedError: String? = null,
+    val socialProfile: SocialProfile? = null, val profileOwnerId: String? = null, val isProfilePublic: Boolean? = null,
+    val publicActivity: PublicProfileActivity? = null,
+    val avatarUrl: String? = null)
 
 class CloudViewModel(application: Application) : AndroidViewModel(application) {
     private val app get() = getApplication<PaceFitApplication>()
@@ -27,6 +30,7 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
     private val mutable = MutableStateFlow(CloudUiState())
     val state = mutable.asStateFlow()
     private var feedJob: Job? = null
+    private var socialFetchJob: Job? = null
     init {
         viewModelScope.launch {
             try {
@@ -37,44 +41,106 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
             catch (_: Exception) { mutable.update { it.copy(loaded = true, error = "No se pudo restaurar la sesión. Reintenta desde Cuenta.") } }
         }
         viewModelScope.launch {
+            try {
+                app.initialization.join()
+                combine(session.map { it?.userId }, app.localRepository.socialProfile) { userId, profile ->
+                    profile?.takeIf { it.userId == userId }
+                }.distinctUntilChanged().collectLatest { profile ->
+                    mutable.update { it.copy(socialProfile = profile) }
+                }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { /* The private avatar preview is optional; never expose another account's photo. */ }
+        }
+        viewModelScope.launch {
             session.map { it?.userId }.distinctUntilChanged().collectLatest { userId ->
                 feedJob?.cancel()
-                mutable.update { it.copy(entries = emptyList(), more = true, suggestion = null, publicName = null,
-                    loadingFeed = false, feedError = null) }
+                socialFetchJob?.cancel()
+                mutable.update { it.copy(entries = emptyList(), more = true, publicName = null,
+                    socialProfile = null, profileOwnerId = userId, isProfilePublic = null,
+                    publicActivity = null, avatarUrl = null, loadingFeed = false, feedError = null) }
                 if (userId != null) {
-                    try {
-                        val name = repository.publicName(userId)
-                        if (session.value?.userId == userId) mutable.update { it.copy(publicName = name) }
-                    } catch (cancelled: CancellationException) { throw cancelled }
-                    catch (_: Exception) { /* Offline: private features remain available. */ }
+                    app.initialization.join()
+                    // A row saved on this device must belong to the account now signed in.
+                    val local = withContext(Dispatchers.IO) { app.localRepository.socialProfileNow() }
+                    if (session.value?.userId == userId)
+                        mutable.update { it.copy(socialProfile = local?.takeIf { row -> row.userId == userId }) }
+                    socialFetchJob = viewModelScope.launch { fetchPublicActivity(userId) }
                 }
             }
         }
     }
-    fun signIn(email: String, password: String, create: Boolean, name: String, consent: Boolean) = action {
-        require(!create || consent) { "Acepta la cuenta pública. Tus datos de salud no se publican." }
-        require(!create || name.trim().length in 2..50) { "Elige un nombre público de 2 a 50 caracteres." }
+
+    private suspend fun fetchPublicActivity(userId: String) {
+        try {
+            val name = repository.publicName(userId)
+            if (session.value?.userId != userId) return
+            mutable.update { it.copy(publicName = name) }
+            val activity = repository.publicActivity(userId)
+            if (session.value?.userId != userId) return
+            mutable.update { it.copy(publicActivity = activity, isProfilePublic = activity != null,
+                avatarUrl = if (it.publicActivity?.photoName == activity?.photoName) it.avatarUrl else null) }
+            val path = activity?.photoName ?: return
+            val url = repository.signedAvatar(path)
+            if (session.value?.userId == userId && state.value.publicActivity?.photoName == path)
+                mutable.update { it.copy(avatarUrl = url) }
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { /* Offline: private features and the local preview remain available. */ }
+    }
+
+    /** Refresh the confirmed server visibility and renew the avatar link. */
+    fun refreshSocial() {
+        val userId = session.value?.userId ?: return
+        socialFetchJob?.cancel()
+        socialFetchJob = viewModelScope.launch { fetchPublicActivity(userId) }
+    }
+
+    fun profilePhotoFile(name: String): File = app.localRepository.profilePhotoFile(name)
+    suspend fun communityProfile(userId: String) = repository.publicActivity(userId)
+    suspend fun avatarUrl(path: String) = repository.signedAvatar(path)
+    fun signIn(email: String, password: String, create: Boolean, consent: Boolean) = action {
+        require(!create || consent) { "Confirma que quieres crear una cuenta." }
         val signedIn = repository.signIn(email, password, create)
         if (!signedIn) mutable.update { it.copy(verificationEmail = email.trim(),
             message = "Revisa tu correo e introduce el código de confirmación. No compartas el código.") }
-        else {
-            if (consent && name.trim().length >= 2) repository.acceptProfile(name)
-            mutable.update { it.copy(message = "Sesión iniciada. La salud y las rutas permanecen en SQLite.") }
-        }
     }
     fun verifyEmail(email: String, code: String) = action {
         repository.verifyEmail(email, code)
         mutable.update { it.copy(verificationEmail = null,
-            message = "Correo confirmado y sesión guardada. Acepta tu nombre público antes de publicar.") }
+            message = "Correo confirmado.") }
     }
     fun resendConfirmation(email: String) = action {
         repository.resendConfirmation(email)
         mutable.update { it.copy(message = "Solicitud enviada. Revisa también spam; espera antes de pedir otro código.") }
     }
-    fun acceptProfile(name: String, consent: Boolean) = action {
-        require(consent) { "Acepta el perfil público." }
+    /** Editing the public name is explicit; the health profile is never sent. */
+    fun savePublicName(name: String) = action {
         repository.acceptProfile(name)
-        mutable.update { it.copy(message = "Perfil público actualizado.", publicName = name.trim()) }
+        mutable.update { it.copy(message = "Nombre público guardado.", publicName = name.trim()) }
+        refreshSocial()
+    }
+    /** The photo is always imported privately first; upload happens only when the user keeps the public switch on. */
+    fun saveProfilePhoto(uri: String, publish: Boolean) = action {
+        val userId = session.value?.userId ?: throw RemoteError("Inicia sesión para tener un perfil público.")
+        val name = withContext(Dispatchers.IO) { app.localRepository.saveProfilePhoto(userId, uri.toUri()) }
+        if (publish) {
+            repository.uploadProfilePhoto(app.localRepository.profilePhotoFile(name), true)
+            repository.updateSocialVisibility(true, true)
+            mutable.update { it.copy(avatarUrl = null) }
+            refreshSocial()
+        }
+        mutable.update { it.copy(message = if (publish) "Foto de perfil guardada y publicada." else "Foto guardada solo en este teléfono.") }
+    }
+    fun setSocialVisibility(isPublic: Boolean) = action {
+        val userId = session.value?.userId ?: throw RemoteError("Inicia sesión para hacer público tu perfil.")
+        val photo = state.value.socialProfile?.takeIf { it.userId == userId }?.photoName
+        if (isPublic && photo != null) repository.uploadProfilePhoto(app.localRepository.profilePhotoFile(photo), true)
+        repository.updateSocialVisibility(isPublic, isPublic && photo != null)
+        mutable.update { it.copy(isProfilePublic = isPublic,
+            publicActivity = if (isPublic) it.publicActivity else null, avatarUrl = null) }
+        refreshSocial()
+        val row = withContext(Dispatchers.IO) { app.localRepository.setSocialVisibility(userId, isPublic) }
+        mutable.update { it.copy(socialProfile = row, message = if (isPublic) "Tu perfil público ya es visible."
+            else "Perfil público ocultado. Tu salud sigue solo en este teléfono.") }
     }
     fun logout() = action(critical = true) { repository.logout(); mutable.update { it.copy(message = "Sesión cerrada en todos los dispositivos.") } }
     fun retryRecovery(onErased: () -> Unit) = action(critical = true) {
@@ -94,23 +160,12 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) {
                 if (session.value?.userId == userId && !state.value.critical)
-                    mutable.update { it.copy(feedError = if (error is RemoteError) error.message else "No se pudo actualizar el mapa. Tus registros privados siguen disponibles.") }
+                    mutable.update { it.copy(feedError = if (error is RemoteError) error.message else "No se pudieron actualizar las publicaciones. Inténtalo de nuevo.") }
             } finally {
                 if (session.value?.userId == userId) mutable.update { it.copy(loadingFeed = false) }
             }
         }
     }
-    fun classify(uri: String, plogging: Boolean, consent: Boolean) = action {
-        require(consent) { "Autoriza enviar esta foto, sin ubicación ni salud, a la IA." }
-        val store = PrivatePhotoStore(app, File(app.cacheDir, "ai-preview"))
-        val suggestion = withContext(Dispatchers.IO) {
-            val name = store.importPhoto(uri.toUri(), PhotoDirectory.REPORTS)
-            try { repository.classify(store.file(PhotoDirectory.REPORTS, name), plogging) }
-            finally { store.delete(PhotoDirectory.REPORTS, name) }
-        }
-        mutable.update { it.copy(suggestion = suggestion) }
-    }
-    fun resetSuggestion() = mutable.update { it.copy(suggestion = null) }
     fun publish(id: String, plogging: Boolean) = action {
         repository.publish(id, plogging, true)
         mutable.update { it.copy(message = "Publicado. Los puntos se calculan en el servidor.") }

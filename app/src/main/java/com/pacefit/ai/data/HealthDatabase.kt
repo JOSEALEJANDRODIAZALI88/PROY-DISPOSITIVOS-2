@@ -16,6 +16,23 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
+private fun SupportSQLiteDatabase.hasColumn(table: String, column: String): Boolean =
+    query("PRAGMA table_info(`$table`)").use { cursor ->
+        val index = cursor.getColumnIndex("name")
+        var found = false
+        while (cursor.moveToNext()) {
+            if (cursor.getString(index) == column) {
+                found = true
+                break
+            }
+        }
+        found
+    }
+
+private fun SupportSQLiteDatabase.ensureColumn(table: String, column: String, definition: String) {
+    if (!hasColumn(table, column)) execSQL("ALTER TABLE `$table` ADD COLUMN `$column` $definition")
+}
+
 @Entity(tableName = "health_profile")
 data class HealthProfileEntity(
     @PrimaryKey val id: Int = 1,
@@ -38,12 +55,36 @@ interface HealthProfileDao {
     suspend fun delete()
 }
 
+/** Public identity is deliberately separate from the private singleton health profile. */
+@Entity(tableName = "social_profile")
+data class SocialProfileEntity(
+    @PrimaryKey val id: Int = 1,
+    val userId: String,
+    val photoName: String?,
+    val isPublic: Boolean,
+)
+
+@Dao
+interface SocialProfileDao {
+    @Query("SELECT * FROM social_profile WHERE id = 1")
+    fun observe(): Flow<SocialProfileEntity?>
+
+    @Query("SELECT * FROM social_profile WHERE id = 1")
+    suspend fun get(): SocialProfileEntity?
+
+    @Upsert
+    suspend fun save(profile: SocialProfileEntity)
+
+    @Query("DELETE FROM social_profile")
+    suspend fun delete()
+}
+
 @Database(
     entities = [HealthProfileEntity::class, TransportSegmentEntity::class, PloggingEntity::class,
         UrbanReportEntity::class, LocalSettingsEntity::class, ActivitySessionEntity::class,
         RoutePointEntity::class, SessionSegmentEntity::class, PublicationEntity::class,
-        PendingZoneMeterEntity::class],
-    version = 5,
+        PendingZoneMeterEntity::class, SocialProfileEntity::class, PhotoAiPreference::class],
+    version = 6,
     exportSchema = true,
 )
 abstract class HealthDatabase : RoomDatabase() {
@@ -51,16 +92,31 @@ abstract class HealthDatabase : RoomDatabase() {
     abstract fun localDao(): LocalDao
     abstract fun activityDao(): ActivityDao
     abstract fun publicationDao(): PublicationDao
+    abstract fun socialProfileDao(): SocialProfileDao
 
     companion object {
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.ensureColumn("local_settings", "sharePresence", "INTEGER NOT NULL DEFAULT 0")
+                db.ensureColumn("local_settings", "citySetupSeen", "INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `pending_zone_meters` (`requestId` TEXT NOT NULL, `latitude` REAL NOT NULL, `longitude` REAL NOT NULL, `meters` REAL NOT NULL, `createdAt` INTEGER NOT NULL, `attempts` INTEGER NOT NULL, PRIMARY KEY(`requestId`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `photo_ai_preferences` (`userId` TEXT NOT NULL, `enabled` INTEGER NOT NULL, PRIMARY KEY(`userId`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `social_profile` (`id` INTEGER NOT NULL, `userId` TEXT NOT NULL, `photoName` TEXT, `isPublic` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+            }
+        }
         val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE local_settings ADD COLUMN sharePresence INTEGER NOT NULL DEFAULT 0")
+                db.ensureColumn("local_settings", "sharePresence", "INTEGER NOT NULL DEFAULT 0")
+                db.ensureColumn("local_settings", "citySetupSeen", "INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `pending_zone_meters` (`requestId` TEXT NOT NULL, `latitude` REAL NOT NULL, `longitude` REAL NOT NULL, `meters` REAL NOT NULL, `createdAt` INTEGER NOT NULL, `attempts` INTEGER NOT NULL, PRIMARY KEY(`requestId`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `photo_ai_preferences` (`userId` TEXT NOT NULL, `enabled` INTEGER NOT NULL, PRIMARY KEY(`userId`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `social_profile` (`id` INTEGER NOT NULL, `userId` TEXT NOT NULL, `photoName` TEXT, `isPublic` INTEGER NOT NULL, PRIMARY KEY(`id`))")
             }
         }
         val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("CREATE TABLE IF NOT EXISTS pending_zone_meters (requestId TEXT NOT NULL PRIMARY KEY, latitude REAL NOT NULL, longitude REAL NOT NULL, meters REAL NOT NULL, createdAt INTEGER NOT NULL, attempts INTEGER NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `pending_zone_meters` (`requestId` TEXT NOT NULL, `latitude` REAL NOT NULL, `longitude` REAL NOT NULL, `meters` REAL NOT NULL, `createdAt` INTEGER NOT NULL, `attempts` INTEGER NOT NULL, PRIMARY KEY(`requestId`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `social_profile` (`id` INTEGER NOT NULL, `userId` TEXT NOT NULL, `photoName` TEXT, `isPublic` INTEGER NOT NULL, PRIMARY KEY(`id`))")
             }
         }
         val MIGRATION_2_3 = object : Migration(2, 3) {

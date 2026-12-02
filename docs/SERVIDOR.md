@@ -20,6 +20,10 @@ El **25/11/2026**, con autorización del propietario, se creó y desplegó **Pac
   Se seleccionó manualmente **3.6 Flash**, disponible para la clave y con cuota gratuita:
   una inferencia sintética real aprobó. Clave intacta y sin activar pagos.
   Las cinco fotos del usuario siguen pendientes y no se reenvían automáticamente.
+- El **01/12/2026**, una nueva prueba con 3.6 devolvió `503 GEMINI_UNAVAILABLE` en el
+  gateway. Tras comprobar el nivel gratuito y una inferencia directa con imagen sintética,
+  se desplegó el gateway v5 y se seleccionó **3.5 Flash-Lite**. Una llamada real a través
+  del gateway clasificó el JPEG sintético como `WASTE`; se eliminó la cuenta desechable.
 
 Herramientas posteriores: [RESPALDOS.md](RESPALDOS.md) documenta el respaldo de
 aplicación cifrado y su ensayo aislado aprobado, con límites de recuperación y retención.
@@ -149,18 +153,19 @@ fotografías, claves, identidad ni razonamiento del modelo. El asistente guarda 
 tipados en `failure-*.json` con aceptación **false**, nunca como resultado aprobado.
 Un 503 `GEMINI_UNAVAILABLE` no prueba una clave incorrecta ni autoriza facturación.
 
-Para los modelos 3.x (3.8 inicial, **3.6 configurado actualmente**) se usa razonamiento `LOW`, límite de salida
-2048 y esquema JSON de etiquetas permitidas. Pensamiento y salida comparten presupuesto;
+Para los modelos 3.x se usa razonamiento `LOW`, límite de salida 2048 y esquema JSON
+de etiquetas permitidas. Pensamiento y salida comparten presupuesto;
 se rechazan respuestas truncadas y se omiten partes de pensamiento. Esto corrige la
 política anterior, pero no demuestra que esa política causara el primer 503.
 No hay cambio silencioso de modelo, activación de pagos ni reintento automático.
 Referencias oficiales: [razonamiento](https://ai.google.dev/gemini-api/docs/thinking) y
-[modelo](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash).
-El cambio manual posterior a [3.6 Flash](https://ai.google.dev/gemini-api/docs/models/gemini-3.6-flash)
-se verificó con el listado real de modelos y su nivel gratuito publicado. Solo se modificó
-`GEMINI_MODEL` y la copia privada local correspondiente; no la clave.
-Una única llamada gateway con el JPEG sintético del repositorio devolvió clasificación
-válida. Su cuenta se eliminó. No es la aceptación de las cinco fotos ni del Android físico.
+[3.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite).
+El 27/11/2026 se obtuvo una respuesta válida con 3.6 Flash sobre una imagen sintética.
+El 01/12/2026 ese modelo devolvió `GEMINI_UNAVAILABLE` a través del gateway.
+Se desplegó la versión 5 del gateway y se actualizó `GEMINI_MODEL` a 3.5 Flash-Lite,
+conservando la clave. La prueba posterior a través del gateway con una imagen
+sintética devolvió `WASTE`. Se eliminó la cuenta desechable. Las cinco fotos reales
+y la aceptación en un Android físico siguen pendientes.
 
 Comprobaciones de herramientas sin credenciales ni inferencia:
 

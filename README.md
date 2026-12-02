@@ -1,42 +1,43 @@
 # PaceFit AI
 
-Android en español · **0.3.0-beta.3 + PF-013 local** · rama `integrante-1-ronald`.
+Android en español · **0.3.0-beta.5 + PF-013/PF-014 local** · rama `integrante-1-ronald`.
 Fuente: [`recursos/PaceFit_AI_informe_final_Kanban.docx`](recursos/PaceFit_AI_informe_final_Kanban.docx).
 
-Resumen de lo implementado, pruebas aprobadas y pendientes: **[ESTADO_ENTREGA.md](ESTADO_ENTREGA.md)**.
+Instalación, demostración y criterios de cierre de los cuatro tickets:
+**[Entrega de fase del Integrante 4](ESTADO_ENTREGA.md)**.
 
-## Una interfaz, cinco espacios
+## Una interfaz, seis espacios
 
 La revisión UX beta3 prioriza tareas: mapa visible antes de grabar, **Mi ubicación** con
 precisión real, controles de grabación separados del historial, registro de lugares
 tocando el mapa y un perfil con salud/cuenta/privacidad diferenciadas. No confunde una
 ciudad predeterminada o una ruta histórica con tu posición. [Guía UX](docs/UX.md).
-La última distribución corrige el desbordamiento de tarjetas y botones en pantallas
-pequeñas: cada sección tiene una tarea principal, el contenido se desplaza y el estado
-de ubicación está fuera del mapa.
-La compilación, 44 unitarias y 28 instrumentadas en cada Android 8 y 15 aprobaron
+En beta4, los mapas se pueden ampliar, el nombre y la foto se editan en Perfil, y el
+correo de la sesión se muestra solo en Cuenta.
+En beta3, la compilación, 44 unitarias y 28 instrumentadas en cada Android 8 y 15 aprobaron
 con el mismo APK (`6826c97f…`). Se revisaron capturas reales de las cuatro secciones/Cuenta,
 el punto de ubicación, fuente al 200 % y avisos de permisos, GPS desactivado y falta de Internet.
 Esto no sustituye la aceptación en teléfonos ni una prueba de usabilidad con personas.
 Los resultados beta2 de abajo son históricos.
 
-La integración local PF-013 añade la quinta entrada **Social** entre Actividad y Ciudad:
+La integración local PF-013 añade la entrada **Social** entre Actividad y Ciudad:
 presencia opt-in solo durante actividad, corredores a 1500 m con coordenadas redondeadas,
 solicitudes, matches, bloqueo bidireccional y chat con moderación determinista + IA `moderate`
-en servidor. Las migraciones `202611300002_social.sql` y `202611300003_social_ai_moderation.sql`
-y 62 pruebas pgTAP están validadas en Supabase local; la migración cloud, dos dispositivos y
-la aceptación física siguen pendientes. No se marca PF-013 como Done. La compilación actual
-aprobó 49 unitarias, Lint sin errores y el APK de pruebas. En el emulador API 36 se abrieron
-Inicio y Social; 22 instrumentadas pasaron, 1 cloud se omitió y 9 de navegación fallaron por
-una incompatibilidad de Espresso con API 36 (`InputManager.getInstance`), no por un fallo
-funcional observado.
+en servidor. PF-014 añade **Zonas y ranking** desde Inicio, con metros agregados por celda.
+Las migraciones `202611300001_zones.sql`, `202611300002_social.sql` y
+`202611300003_social_ai_moderation.sql` y sus pruebas pgTAP están validadas en Supabase local;
+la migración cloud, dos dispositivos y la aceptación física siguen pendientes. No se marcan
+PF-013 ni PF-014 como Done. La compilación actual aprobó 49 unitarias, Lint sin errores y el APK
+de pruebas. En el emulador API 36 se abrieron Inicio y Social; 22 instrumentadas pasaron, 1 cloud
+se omitió y 9 de navegación fallaron por una incompatibilidad de Espresso con API 36
+(`InputManager.getInstance`), no por un fallo funcional observado.
 
 La edición visual sigue el kit local `recursos/estetica`: fondo burdeos oscuro, coral,
 tarjetas con degradado, controles redondeados e ilustración nativa decorativa.
-Se mantienen las cinco secciones reales; las 36 vistas y métricas ficticias del prototipo
+Se mantienen las seis secciones reales; las 36 vistas y métricas ficticias del prototipo
 no se presentan como funcionalidades. Detalle: [`docs/ESTETICA.md`](docs/ESTETICA.md).
 
-- **Inicio:** resumen de tus registros reales, actividad reciente y accesos directos.
+- **Inicio:** resumen de tus registros y acceso para retomar una actividad sin finalizar.
 - **Actividad:** iniciar, pausar, continuar y finalizar; notificación de grabación, GPS con pantalla
   apagada, pasos/barómetro opcionales, mapa, historial y detalle. Rutas en SQLite, no en Supabase.
   Los segmentos vehículo/no determinado se conservan y no suman metros deportivos.
@@ -45,15 +46,18 @@ no se presentan como funcionalidades. Detalle: [`docs/ESTETICA.md`](docs/ESTETIC
 - **Social:** comunidad opt-in con presencia aproximada solo durante actividad. Permite seguir,
   aceptar/ignorar solicitudes, crear matches mutuos, bloquear y conversar con moderación en servidor.
   No comparte salud, rutas ni coordenadas exactas.
-- **Ciudad:** mapa compartido autenticado y registros privados separados. Alta guiada:
-  foto con vista previa → clasificación manual/IA corregible → ubicación → consentimiento.
-  Publicación explícita, fotos privadas sin EXIF y puntos recalculados por el servidor.
-- **Perfil:** salud privada separada de cuenta pública. CRUD de salud; cuenta, ajustes, privacidad
-  y visor SQLite como pantallas secundarias con navegación atrás.
+- **Ciudad:** mapa de consulta y registros propios. Alta guiada:
+  foto → clasificación manual o sugerencia automática corregible → ubicación → guardado.
+  La IA es opcional y su autorización se recuerda para esa cuenta en el teléfono.
+  Las fotos se guardan sin EXIF y solo se publican con autorización.
+- **Comunidad:** publicaciones compartidas en mapa o lista con sus detalles. Se consulta con
+  una cuenta y un nombre de perfil; los puntos publicados los calcula el servidor.
+- **Perfil:** nombre, foto y visibilidad en **Editar perfil**. El perfil de salud es privado
+  y el correo y la seguridad se gestionan en **Cuenta**. Privacidad y datos está en **Ajustes**.
 
 Los formularios de plogging e incidencias no comparten borradores. Los historiales muestran
 resultados progresivamente sin truncar los totales a las primeras 50/200 filas.
-Se mantienen los datos existentes mediante migraciones Room 1→2→3→4→5, sin reiniciar la base.
+Se mantienen los datos existentes mediante migraciones Room 1→2→3→4→5→6, sin reiniciar la base.
 
 ## Estado real
 
@@ -61,15 +65,16 @@ El código Android y el backend están implementados. El backend local pasó pru
 Auth/RLS/Storage/Edge Functions con tres usuarios, incluida cuota concurrente de IA y borrado de cuenta.
 El **25/11/2026** también se creó y desplegó el proyecto exclusivo **PaceFit AI** en Supabase,
 **plan Free**, región São Paulo, sin modificar los otros proyectos del usuario.
-Sus cuatro migraciones y cuatro Edge Functions ya están desplegadas; **27 comprobaciones HTTPS
-contra el servidor cloud aprobaron**, con cuentas desechables propias.
-La migración de zonas PF-014 está preparada en el repositorio, sin aplicar aún al proyecto cloud.
+En el despliegue inicial aprobaron **27 comprobaciones HTTPS** contra el servidor cloud,
+con cuentas desechables. Beta4 incorporó la migración y la función de fotos de perfil.
 La integración anterior se probó contra ese servidor desde Android 8 y 15.
-La revisión UX beta3 recompiló con 44 unitarias y Lint sin errores (19 advertencias);
-sus 28 instrumentadas aprobaron en cada API 26 y 35 sobre el mismo APK, con borrado real
-de la cuenta de prueba verificado en el servidor. La implementación local de PF-014 añade
-5 unitarias de política de zonas (49 en total) y 3 instrumentadas de cola, compiladas pero
-todavía sin ejecutar; no se acredita aún la aceptación de zonas.
+La revisión UX beta3 recompiló correctamente: 44 unitarias y Lint sin errores
+(19 advertencias). Las 28 instrumentadas aprobaron en cada API 26 y 35 sobre el mismo APK,
+con borrado real de la cuenta de prueba verificado en el servidor.
+Las migraciones de zonas PF-014 y sociales PF-013 están preparadas en el repositorio,
+sin aplicar aún al proyecto cloud. La implementación local de PF-014 añade 5 unitarias de
+política de zonas (49 en total) y 3 instrumentadas de cola, compiladas pero todavía sin
+ejecutar; no se acredita aún la aceptación de zonas.
 La URL y clave pública están configuradas localmente, nunca la clave de servidor.
 El **27/11/2026** se conectaron la clave y el modelo Gemini privadamente al servidor;
 su presencia se verificó sin mostrar valores.
@@ -140,9 +145,7 @@ Docker Desktop y Node/npm necesarios solo para el backend local.
 
 ## SQLite, directorios y pruebas Android
 
-**Perfil → Ajustes → Avanzado → Ver tablas SQLite y directorios** muestra diez tablas,
-columnas, recuentos y hasta 50 filas por consulta.
-También: Android Studio → App Inspection → Database Inspector.
+Las tablas internas se consultan desde **Android Studio → App Inspection → Database Inspector**.
 Esquema, rutas, migraciones y consultas: [`docs/SQLITE.md`](docs/SQLITE.md).
 
 ```powershell

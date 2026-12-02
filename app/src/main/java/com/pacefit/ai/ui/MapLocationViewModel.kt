@@ -78,19 +78,23 @@ class MapLocationViewModel(application: Application) : AndroidViewModel(applicat
         val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).filter {
             runCatching { manager.isProviderEnabled(it) }.getOrDefault(false)
         }
+        val available = if (fine) providers else providers.filter { it != LocationManager.GPS_PROVIDER }
+        val previous = mutable.value
         mutable.update { it.copy(permitted = allowed, precise = fine, servicesEnabled = providers.isNotEmpty(),
-            position = it.position?.takeIf { p -> allowed && providers.isNotEmpty() && MapPositionPolicy.usable(p, SystemClock.elapsedRealtime()) },
-            searching = allowed && providers.isNotEmpty(),
+            position = it.position?.takeIf { p -> allowed && available.isNotEmpty() && !(previous.precise && !fine) &&
+                MapPositionPolicy.usable(p, SystemClock.elapsedRealtime()) },
+            searching = viewers > 0 && allowed && available.isNotEmpty(),
             message = when {
                 !allowed -> "Permite la ubicación para verte en el mapa."
                 providers.isEmpty() -> "La ubicación del teléfono está desactivada."
+                available.isEmpty() -> "Activa la ubicación por red o permite la ubicación precisa para usar GPS."
                 else -> "Buscando tu ubicación…"
             }) }
-        if (!allowed || providers.isEmpty() || viewers == 0) return
+        if (!allowed || available.isEmpty() || viewers == 0) return
         var registered = false
-        providers.forEach { provider ->
+        available.forEach { provider ->
+            runCatching { manager.getLastKnownLocation(provider) }.getOrNull()?.let(::onLocationChanged)
             runCatching {
-                manager.getLastKnownLocation(provider)?.let(::onLocationChanged)
                 manager.requestLocationUpdates(provider, 3_000L, 0f, this, Looper.getMainLooper())
                 registered = true
             }
@@ -103,7 +107,7 @@ class MapLocationViewModel(application: Application) : AndroidViewModel(applicat
                 val now = SystemClock.elapsedRealtime()
                 mutable.update { old ->
                     if (old.position != null && !MapPositionPolicy.usable(old.position, now))
-                        old.copy(position = null, searching = true, message = "Se perdió la señal. Tu recorrido guardado sigue disponible.")
+                        old.copy(position = null, searching = true, message = "Se perdió la señal. Buscando tu ubicación…")
                     else if (old.position == null && now - started >= 30_000)
                         old.copy(searching = false, message = "Aún no pudimos ubicarte. Prueba en un lugar abierto o vuelve a intentarlo.")
                     else old

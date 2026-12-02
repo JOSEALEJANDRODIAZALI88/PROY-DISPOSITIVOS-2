@@ -1,4 +1,28 @@
-# Estética PaceFit — edición `0.3.0-beta.2`
+# Estética PaceFit
+
+## Edición negra y roja
+
+La especificación vigente es [`estetica nueva.md`](../recursos/estetica/estetica%20nueva.md).
+La imagen de referencia de las pantallas mencionada allí no estaba en los recursos del proyecto;
+se aplicaron las indicaciones escritas. Para el icono adaptativo y la marca de Cuenta se usó
+[`Icono PaceFit AI en rojo y negro.png`](../recursos/icono/Icono%20PaceFit%20AI%20en%20rojo%20y%20negro.png).
+
+- `PaceFitTheme.kt`, `PaceComponents.kt` y `components/PaceButtons.kt` concentran la paleta,
+  Manrope (licencia SIL OFL 1.1 en `res/raw/manrope_ofl.txt`), el resplandor radial,
+  tarjetas, métrica clara, estados y botones.
+- `AppShell.kt` da estilo de cápsula a las cinco secciones y mantiene las rutas existentes.
+  Inicio muestra el avatar cuando está disponible y el recuento real de recorridos de hoy.
+- `MapPanel.kt` oscurece solo las teselas OSM. La Paz es el encuadre inicial de Ciudad
+  sin señal; el indicador de posición sigue apareciendo únicamente con una ubicación real.
+- Los historiales filtran fechas de registros existentes. `components/ElevationChart.kt`
+  representa las muestras reales de altitud del recorrido y ofrece selección táctil y por deslizador.
+- Inicio y Ciudad incluyen ilustraciones vectoriales decorativas de un trayecto
+  y un paisaje urbano. Las tarjetas oscuras usan texto claro explícito, aunque
+  su fondo se dibuje aparte del componente de Material.
+- Salud conserva el corazón decorativo y los datos privados. No se introdujeron mediciones
+  inventadas, nutrición, pulso sin fuente ni cambios de base de datos o servicios.
+
+## Edición borgoña y coral `0.3.0-beta.2` (histórica)
 
 ## Referencias y alcance
 

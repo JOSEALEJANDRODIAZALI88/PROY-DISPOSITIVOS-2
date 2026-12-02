@@ -1,5 +1,6 @@
 package com.pacefit.ai.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Insert
@@ -49,7 +50,8 @@ data class UrbanReportEntity(
 data class LocalSettingsEntity(
     @PrimaryKey val id: Int = 1,
     val detectionWindowSeconds: Int = 30,
-    val sharePresence: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val sharePresence: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val citySetupSeen: Boolean = false,
 )
 
 @Entity(tableName = "pending_zone_meters")
@@ -61,6 +63,9 @@ data class PendingZoneMeterEntity(
     val createdAt: Long,
     val attempts: Int = 0,
 )
+
+@Entity(tableName = "photo_ai_preferences")
+data class PhotoAiPreference(@PrimaryKey val userId: String, val enabled: Boolean)
 
 @Dao
 interface LocalDao {
@@ -75,10 +80,15 @@ interface LocalDao {
 
     @Query("SELECT * FROM local_settings WHERE id = 1")
     suspend fun settings(): LocalSettingsEntity?
+    @Query("SELECT * FROM local_settings WHERE id = 1")
+    fun observeSettings(): Flow<LocalSettingsEntity?>
+    @Query("SELECT * FROM photo_ai_preferences")
+    fun observePhotoAiPreferences(): Flow<List<PhotoAiPreference>>
     @Query("SELECT * FROM plogging_entries WHERE id = :id") suspend fun findPlogging(id: String): PloggingEntity?
     @Query("SELECT * FROM urban_reports WHERE id = :id") suspend fun findReport(id: String): UrbanReportEntity?
 
     @Upsert suspend fun saveSettings(settings: LocalSettingsEntity)
+    @Upsert suspend fun savePhotoAiPreference(preference: PhotoAiPreference)
     @Insert suspend fun insertSegment(segment: TransportSegmentEntity)
     @Insert suspend fun insertPlogging(entry: PloggingEntity)
     @Insert suspend fun insertReport(report: UrbanReportEntity)
@@ -125,4 +135,5 @@ interface LocalDao {
     @Query("DELETE FROM plogging_entries") suspend fun deletePlogging()
     @Query("DELETE FROM urban_reports") suspend fun deleteReports()
     @Query("DELETE FROM local_settings") suspend fun deleteSettings()
+    @Query("DELETE FROM photo_ai_preferences") suspend fun deletePhotoAiPreferences()
 }

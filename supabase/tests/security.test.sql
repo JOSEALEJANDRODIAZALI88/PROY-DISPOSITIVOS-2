@@ -15,10 +15,15 @@ select is((select points from city_entries where id='30000000-0000-4000-8000-000
 select ok((select relrowsecurity from pg_class where oid='public.city_entries'::regclass),'city RLS enabled');
 select ok((select relrowsecurity from pg_class where oid='public.social_profiles'::regclass),'profile RLS enabled');
 select ok((select relrowsecurity from pg_class where oid='public.ai_usage'::regclass),'usage RLS enabled');
+select ok((select 'security_invoker=false' = any(coalesce(reloptions,array[]::text[])) from pg_class where oid='public.public_profiles'::regclass),'public_profiles is a definer view, not invoker RLS');
+select is((select count(*)::int from pg_policies where schemaname='public' and tablename='social_profiles' and policyname='profile_self'),1,'base profile keeps only the owner-only policy');
+select ok(has_table_privilege('authenticated','public.public_profiles','SELECT'),'authenticated can read the public projection');
+select ok(not has_table_privilege('anon','public.public_profiles','SELECT'),'anon has no grant on the public projection');
 
 set local role anon;
 select throws_ok('select * from public.city_entries','42501',null,'anonymous cannot read city');
 select throws_ok('select * from public.social_profiles','42501',null,'anonymous cannot read profiles');
+select throws_ok('select * from public.public_profiles','42501',null,'anonymous cannot read public_profiles');
 select throws_ok($$select public.accept_social_profile('Intruso')$$,'42501',null,'anonymous cannot create public profile');
 reset role;
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
@@ -33,12 +38,31 @@ select throws_ok($$select public.set_report_resolved('40000000-0000-4000-8000-00
 select is((select resolved from city_entries where id='40000000-0000-4000-8000-000000000004'),false,'denied RPC did not mutate target');
 select throws_ok($$select public.reserve_ai_call('10000000-0000-4000-8000-000000000001','photo')$$,'42501',null,'user cannot bypass gateway quota');
 select throws_ok($$insert into storage.objects(bucket_id,name) values('city-photos','10000000-0000-4000-8000-000000000001/50000000-0000-4000-8000-000000000005.jpg')$$,'42501',null,'direct storage upload forbidden');
+select is((select count(*)::int from public.public_profiles),0,'private profiles are absent from public_profiles');
+select lives_ok($$select public.update_social_profile_visibility(true,true)$$,'owner can publish own profile and photo name');
+select is((select count(*)::int from public.public_profiles),1,'published profile becomes visible');
+select is((select total_points from public.public_profiles where user_id='10000000-0000-4000-8000-000000000001'),20::bigint,'published profile aggregates points');
+select is((select entries_count from public.public_profiles where user_id='10000000-0000-4000-8000-000000000001'),1::bigint,'published profile aggregates entries');
+select is((select photo_name from public.public_profiles where user_id='10000000-0000-4000-8000-000000000001'),'10000000-0000-4000-8000-000000000001.jpg','published photo name is exposed');
+select throws_ok($$update public.social_profiles set is_public=true where user_id='10000000-0000-4000-8000-000000000001'$$,'42501',null,'no direct visibility write even on own profile');
+select throws_ok($$insert into storage.objects(bucket_id,name) values('profile-photos','10000000-0000-4000-8000-000000000001.jpg')$$,'42501',null,'direct profile photo upload forbidden');
 reset role;
 
 select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
 set local role authenticated;
 select lives_ok($$select public.set_report_resolved('40000000-0000-4000-8000-000000000004',true)$$,'owner can resolve own report');
 select is((select resolved from city_entries where id='40000000-0000-4000-8000-000000000004'),true,'own RPC changes real row');
+select lives_ok($$select public.update_social_profile_visibility(true,true)$$,'another user can publish only their own profile');
+select is((select count(*)::int from public.social_profiles where user_id='10000000-0000-4000-8000-000000000001'),0,'another user cannot read the first profile directly');
+select is((select is_public from public.social_profiles where user_id='20000000-0000-4000-8000-000000000002'),true,'another user changed only their own profile');
+select is((select count(*)::int from public.public_profiles),2,'both published profiles are visible');
+select is((select total_points from public.public_profiles where user_id='20000000-0000-4000-8000-000000000002'),0::bigint,'report-only profile exposes zero points');
+reset role;
+
+insert into auth.users(id,email) values('70000000-0000-4000-8000-000000000007','sql-no-profile-visibility@pacefit.test');
+select set_config('request.jwt.claims','{"sub":"70000000-0000-4000-8000-000000000007","role":"authenticated"}',true);
+set local role authenticated;
+select throws_ok($$select public.update_social_profile_visibility(true,true)$$,'P0001','Unauthorized','visibility RPC fails for another user without an active profile');
 reset role;
 
 select ok(public.reserve_ai_call('10000000-0000-4000-8000-000000000001','photo'),'first quota reservation allowed');
@@ -49,6 +73,14 @@ insert into ai_usage(user_id,task,created_at) values('20000000-0000-4000-8000-00
 select lives_ok('select public.purge_ai_usage()','retention task runs');
 select is((select count(*)::int from ai_usage where user_id in ('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000002')),40,'retention removes fixture records older than 30 days');
 update social_profiles set deletion_requested_at=now() where user_id='10000000-0000-4000-8000-000000000001';
+select is((select count(*)::int from public.public_profiles where user_id='10000000-0000-4000-8000-000000000001'),0,'deleted-pending profile disappears from public_profiles');
+select throws_ok($$insert into storage.objects(bucket_id,name) values('profile-photos','10000000-0000-4000-8000-000000000001.jpg')$$,'P0001','Account unavailable','storage trigger rejects a deleted-pending photo owner');
+select throws_ok($$insert into storage.objects(bucket_id,name) values('profile-photos','99999999-0000-4000-8000-000000000009.jpg')$$,'P0001','Account unavailable','storage trigger rejects a foreign photo name');
+select throws_ok($$insert into storage.objects(bucket_id,name) values('profile-photos','not-a-uuid.jpg')$$,'P0001','Invalid photo path','storage trigger requires UUID.jpg');
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+set local role authenticated;
+select throws_ok($$select public.update_social_profile_visibility(false,false)$$,'P0001','Deletion pending','visibility RPC fails for a deletion-pending user');
+reset role;
 select is(public.reserve_ai_call('10000000-0000-4000-8000-000000000001','photo'),false,'deleting account cannot use AI');
 select throws_ok($$insert into storage.objects(bucket_id,name) values('city-photos','10000000-0000-4000-8000-000000000001/50000000-0000-4000-8000-000000000005.jpg')$$,'P0001','Account unavailable','even admin upload rejected after deletion starts');
 delete from auth.users where id='10000000-0000-4000-8000-000000000001';
@@ -61,6 +93,7 @@ select lives_ok($$select public.begin_account_deletion('60000000-0000-4000-8000-
 select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000006","role":"authenticated"}',true);
 set local role authenticated;
 select throws_ok($$select public.accept_social_profile('Too late')$$,'P0001','Deletion pending','acceptance cannot recreate profile during deletion');
+select throws_ok($$select public.update_social_profile_visibility(true,true)$$,'P0001','Deletion pending','visibility RPC fails while a deletion receipt is pending');
 reset role;
 select is((select count(*)::int from social_profiles where user_id='60000000-0000-4000-8000-000000000006'),0,'denied late acceptance did not create profile');
 delete from auth.users where id='60000000-0000-4000-8000-000000000006';

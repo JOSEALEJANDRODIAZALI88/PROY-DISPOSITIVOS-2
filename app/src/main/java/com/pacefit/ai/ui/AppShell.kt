@@ -5,26 +5,42 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.*
+import com.pacefit.ai.R
 import com.pacefit.ai.data.ActivitySessionEntity
-import com.pacefit.ai.ui.components.PaceButton as Button
 import com.pacefit.ai.ui.components.PaceOutlinedButton as OutlinedButton
 import com.pacefit.ai.ui.theme.PaceColors
 import com.pacefit.ai.ui.theme.PaceFitTheme
@@ -34,10 +50,40 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private data class MainTab(val route: String, val label: String, val icon: ImageVector)
-private val tabs = listOf(MainTab("home", "Inicio", Icons.Default.Home),
-    MainTab("activity", "Actividad", Icons.AutoMirrored.Filled.DirectionsRun),
-    MainTab("social", "Social", Icons.Default.Groups), MainTab("city", "Ciudad", Icons.Default.LocationCity),
-    MainTab("profile", "Perfil", Icons.Default.Person))
+private val tabs = listOf(MainTab("home", "Inicio", Icons.Outlined.Home),
+    MainTab("activity", "Actividad", Icons.AutoMirrored.Outlined.DirectionsRun),
+    MainTab("social", "Social", Icons.Outlined.Groups),
+    MainTab("city", "Ciudad", Icons.Outlined.LocationCity),
+    MainTab("community", "Comunidad", Icons.Outlined.Public),
+    MainTab("profile", "Perfil", Icons.Outlined.Person))
+
+@Composable
+private fun PaceFloatingNavigation(route: String, enabled: Boolean, navigate: (String) -> Unit) {
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center) {
+        Row(Modifier.widthIn(max = 460.dp).fillMaxWidth().clip(CircleShape)
+            .background(PaceColors.SurfaceVariant).selectableGroup().padding(horizontal = 6.dp, vertical = 4.dp)) {
+            tabs.forEach { tab ->
+                val selected = route == tab.route
+                val indicator by animateColorAsState(
+                    if (selected) PaceColors.LightSurface else Color.Transparent, tween(160), label = "Tab")
+                val iconColor by animateColorAsState(
+                    if (selected) PaceColors.Background else PaceColors.OnBackground, tween(160), label = "Tab icon")
+                Column(Modifier.weight(1f).heightIn(min = 56.dp).clip(CircleShape)
+                    .selectable(selected, enabled = enabled, role = Role.Tab, onClick = { navigate(tab.route) })
+                    .padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center) {
+                    Box(Modifier.size(32.dp).background(indicator, CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(tab.icon, null, Modifier.size(20.dp), tint = iconColor)
+                    }
+                    Text(tab.label, color = if (selected) PaceColors.OnBackground else PaceColors.Muted,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp),
+                        textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,7 +96,8 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
     val sessions by activity.sessions.collectAsStateWithLifecycle()
     val recording by activity.recording.collectAsStateWithLifecycle()
     val ready = remote.loaded && (storage.loaded || storage.storageError)
-    val nav = rememberNavController()
+    // Saved navigation from older builds may refer to the removed storage and advanced screens.
+    val nav = key("navigation-without-storage-viewer") { rememberNavController() }
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route ?: "home"
     val main = tabs.any { it.route == route }
@@ -58,7 +105,7 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
     val context = LocalContext.current
     var pendingAction by rememberSaveable { mutableStateOf("START") }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (remote.critical || storage.busy || health.saving) {
+        if (remote.critical || local.state.value.busy || health.saving) {
             local.showMessage("Espera a que termine la operación actual antes de iniciar el GPS.")
         } else if (pendingAction == "MAP") {
             location.refresh()
@@ -67,7 +114,7 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
         } else local.showMessage("El GPS requiere ubicación precisa. Puedes seguir usando el perfil y las coordenadas manuales.")
     }
     val requestGps: (String) -> Unit = { action ->
-        if (remote.critical || storage.busy || health.saving) {
+        if (remote.critical || local.state.value.busy || health.saving) {
             local.showMessage("Espera a que termine la operación actual antes de iniciar el GPS.")
         } else {
             pendingAction = action
@@ -87,10 +134,15 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
     }
     LaunchedEffect(health.message) { health.message?.let { snackbar.showSnackbar(it, actionLabel = "Cerrar"); profile.dismissMessage() } }
     LaunchedEffect(storage.message) { storage.message?.let { snackbar.showSnackbar(it, actionLabel = "Cerrar"); local.dismissMessage() } }
-    LaunchedEffect(remote.message) { remote.message?.let { snackbar.showSnackbar(it, actionLabel = "Cerrar"); cloud.dismiss() } }
+    LaunchedEffect(remote.message) {
+        remote.message?.let {
+            snackbar.showSnackbar(it, actionLabel = "Cerrar", duration = SnackbarDuration.Short)
+            cloud.dismiss()
+        }
+    }
     LaunchedEffect(recording.error) { recording.error?.let { snackbar.showSnackbar(it) } }
     fun newCity(plogging: Boolean) {
-        local.openDraft(plogging); cloud.resetSuggestion()
+        local.openDraft(plogging)
         nav.navigate(if (plogging) "city/new/plogging" else "city/new/report")
     }
     PaceFitTheme {
@@ -105,40 +157,38 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
             }
         }
         Scaffold(
+            modifier = Modifier.paceBackground(),
+            containerColor = Color.Transparent,
+            contentColor = PaceColors.OnBackground,
             topBar = {
                 TopAppBar(title = { Text(if (main) tabs.first { it.route == route }.label else when {
                     route == "health" -> "Perfil de salud"
-                    route == "account" -> "Tu cuenta"
-                    route == "data" -> "Datos SQLite"
+                    route == "profile/edit" -> "Editar perfil"
+                    route == "account" -> "Cuenta"
                     route == "settings" -> "Ajustes"
                     route == "privacy" -> "Privacidad y datos"
-                    route == "advanced" -> "Avanzado"
                     route == "erase" -> "Borrar datos del teléfono"
-                    route == "zones" -> "Zonas"
+                    route == "zones" -> "Zonas y ranking"
                     route == "activity/history" -> "Mis actividades"
                     route == "city/local" -> "Mis registros"
                     route.startsWith("city/new") -> "Nuevo registro"
                     route.startsWith("city/shared") -> "Publicación"
                     else -> "Detalle de actividad"
-                }, fontWeight = FontWeight.Bold, color = PaceColors.OnBackground) },
+                }, style = MaterialTheme.typography.headlineSmall, color = PaceColors.OnBackground,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     navigationIcon = { if (!main) IconButton({ nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") } },
-                    actions = { if (route == "profile") IconButton({ nav.navigate("settings") }, enabled = ready) { Icon(Icons.Default.Settings, "Ajustes", tint = PaceColors.Apricot) } },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = PaceColors.Background))
+                    actions = { if (route == "profile") IconButton({ nav.navigate("settings") }, enabled = ready) { Icon(Icons.Outlined.Settings, "Ajustes") } },
+                     colors = TopAppBarDefaults.topAppBarColors(
+                         containerColor = Color.Transparent,
+                         navigationIconContentColor = PaceColors.OnBackground,
+                         actionIconContentColor = PaceColors.OnBackground))
             },
             bottomBar = {
-                if (main) NavigationBar(containerColor = PaceColors.Surface, tonalElevation = 0.dp) {
-                    tabs.forEach { tab ->
-                        NavigationBarItem(route == tab.route, {
-                            nav.navigate(tab.route) {
-                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true; restoreState = true
-                            }
-                        }, icon = { Icon(tab.icon, null) },
-                            label = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            enabled = ready,
-                            colors = NavigationBarItemDefaults.colors(selectedIconColor = PaceColors.Apricot,
-                                selectedTextColor = PaceColors.Apricot, indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                                unselectedIconColor = PaceColors.Muted, unselectedTextColor = PaceColors.Muted))
+                if (main) PaceFloatingNavigation(route, ready) { destination ->
+                    nav.navigate(destination) {
+                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
                     }
                 }
             }, snackbarHost = { SnackbarHost(snackbar) },
@@ -150,10 +200,13 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                 }
                 return@Scaffold
             }
-            NavHost(nav, "home", Modifier.padding(padding)) {
+            NavHost(nav, "home", Modifier.padding(padding),
+                enterTransition = { fadeIn(tween(240)) },
+                exitTransition = { fadeOut(tween(160)) }) {
                 composable("home") {
-                    Dashboard(health, storage, sessions, { nav.navigate("health") }, { nav.navigate("activity") },
-                        { newCity(true) }, { newCity(false) }, { id -> nav.navigate("activity/$id") },
+                    val own = remote.takeIf { account != null && it.profileOwnerId == account?.userId }
+                    val photo = own?.socialProfile?.photoName?.let(cloud::profilePhotoFile) ?: own?.avatarUrl
+                    Dashboard(storage, sessions, own?.publicName, photo, { nav.navigate("activity") },
                         { nav.navigate("zones") })
                 }
                 composable("activity") { ActivityScreen(activity, local, location, requestGps,
@@ -162,67 +215,66 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                 composable("activity/{id}") { entry -> ActivityDetail(entry.arguments?.getString("id").orEmpty(), activity) }
                 composable("zones") { ZonesScreen(zones, location, { requestGps("MAP") }, { nav.navigate("account") }) }
                 composable("social") { SocialScreen(social, location, { requestGps("MAP") }, { nav.navigate("account") }) }
-                composable("city") { CityHub(local, cloud, { newCity(it) }, { nav.navigate("city/local") },
-                    { nav.navigate("account") }, { nav.navigate("city/shared/$it") }, location, { requestGps("MAP") }) }
+                composable("city") {
+                    CityHub(local, cloud, { newCity(it) }, { nav.navigate("city/local") }, location, { requestGps("MAP") })
+                }
                 composable("city/new/plogging") { CityWizard(true, local, cloud, location, { requestGps("MAP") }) { nav.popBackStack() } }
                 composable("city/new/report") { CityWizard(false, local, cloud, location, { requestGps("MAP") }) { nav.popBackStack() } }
-                composable("city/local") { CityHistory(local, cloud) }
+                composable("city/local") { CityHistory(local, cloud) { nav.navigate("profile/edit") } }
+                composable("community") {
+                    CommunityScreen(cloud, { nav.navigate("account") }, { nav.navigate("profile/edit") },
+                        { nav.navigate("city/shared/$it") }, location, { requestGps("MAP") })
+                }
                 composable("city/shared/{id}") { entry -> SharedEntryDetail(entry.arguments?.getString("id").orEmpty(), cloud) { nav.popBackStack() } }
                 composable("profile") {
-                    ProfileOverview(health, account?.email, { nav.navigate("health") },
-                        { nav.navigate("account") }, { nav.navigate("settings") }, { nav.navigate("privacy") })
+                    ProfileOverview(cloud, { nav.navigate("profile/edit") }, { nav.navigate("health") },
+                        { nav.navigate("account") })
                 }
+                composable("profile/edit") { SocialProfileEditor(cloud) }
                 composable("health") { ProfileEditor(health, profile, PaddingValues(), storage.busy || remote.critical || storage.storageError) }
                 composable("account") { AccountScreen(cloud, sessions.any { it.endedAt == null }, storage.busy || health.saving) {
                     profile.resetAfterLocalErase(); local.clearDrafts()
                 } }
-                composable("settings") {
-                    SettingsScreen({ nav.navigate("privacy") }, { nav.navigate("advanced") })
-                }
-                composable("privacy") { PrivacyScreen({ nav.navigate("health") }, { nav.navigate("erase") }, { nav.navigate("account") }) }
-                composable("advanced") { AdvancedSettings(local, { nav.navigate("data") }, sessions.any { it.endedAt == null }) }
+                composable("settings") { SettingsScreen(local, { nav.navigate("privacy") }, sessions.any { it.endedAt == null }) }
+                composable("privacy") { PrivacyScreen(local, cloud) { nav.navigate("erase") } }
                 composable("erase") { LocalEraseScreen(storage, local, health.saving || remote.busy || sessions.any { it.endedAt == null },
                     profile::resetAfterLocalErase) }
-                composable("data") {
-                    DataScreen(storage, local, PaddingValues(), health.saving || remote.busy || sessions.any { it.endedAt == null },
-                        profile::resetAfterLocalErase)
-                }
             }
         }
     }
 }
 
 @Composable
-private fun Dashboard(health: ProfileUiState, local: LocalUiState, sessions: List<ActivitySessionEntity>,
-    profile: () -> Unit, activity: () -> Unit, plogging: () -> Unit, report: () -> Unit, detail: (String) -> Unit,
-    zones: () -> Unit) {
-    val pending = sessions.any { it.endedAt == null }
-    Page("¿Qué quieres hacer hoy?", "Tu resumen real y las acciones principales.") {
-        SurfaceCard {
-            Text(if (pending) "Tienes una actividad sin finalizar" else "Caminar o correr",
-                style = MaterialTheme.typography.titleLarge)
-            Text(if (pending) "Termínala o consúltala antes de empezar otra."
-                else "Muévete y guarda el recorrido en tu teléfono. El mapa muestra tu posición real.",
-                style = MaterialTheme.typography.bodyMedium, color = PaceColors.Muted)
-            Button(activity, Modifier.fillMaxWidth()) {
-                Icon(Icons.AutoMirrored.Filled.DirectionsRun, null, Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(if (pending) "Ver actividad en curso" else "Iniciar actividad")
+private fun Dashboard(local: LocalUiState, sessions: List<ActivitySessionEntity>, name: String?, photo: Any?,
+    activity: () -> Unit, zones: () -> Unit) {
+    Page("Tu resumen") {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SocialAvatar(photo, name?.firstOrNull()?.toString().orEmpty(), 48.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(name?.takeIf { it.isNotBlank() }?.let { "Hola, $it" } ?: "Bienvenido a PaceFit AI",
+                    style = MaterialTheme.typography.titleMedium)
+                Text("Tu actividad en este teléfono", style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted)
             }
         }
-        SectionTitle("Tu resumen", { TextButton(activity) { Text("Ver historial") } })
-        MetricGrid(listOf("${sessions.size}" to "Recorridos guardados",
-            "${local.plogging.size + local.reports.size}" to "Registros de ciudad"))
-        sessions.firstOrNull()?.let { session -> SessionCard(session) { detail(session.id) } }
-        SectionTitle("Cuida tu ciudad")
-        MenuCard(Icons.Default.Eco, "Recoger residuos", "Guarda una foto y marca el lugar", plogging)
-        MenuCard(Icons.Default.ReportProblem, "Reportar un problema", "Avisa de basura, baches o iluminación", report)
+        if (sessions.any { it.endedAt == null }) {
+            SurfaceCard {
+                Text("Tienes una actividad sin finalizar", style = MaterialTheme.typography.titleLarge)
+                OutlinedButton(activity, Modifier.fillMaxWidth()) { Text("Volver a la actividad") }
+            }
+        }
+        if (local.storageError) {
+            Notice("No se pudo cargar el resumen de este teléfono.", true)
+        } else {
+            val today = java.time.LocalDate.now()
+            val finishedToday = sessions.count { it.endedAt?.let(::historyDay) == today }
+            MetricGrid(listOf(finishedToday.toString() to "Recorridos finalizados hoy",
+                (local.plogging.size + local.reports.size).toString() to "Registros de ciudad guardados"),
+                 highlightFirst = true)
+        }
         SectionTitle("Compite esta semana")
         MenuCard(Icons.Default.EmojiEvents, "Zonas y ranking", "Acumula metros por celda caminando o corriendo", zones)
-        if (health.profile == null) {
-            SectionTitle("Tus datos de salud")
-            MenuCard(Icons.Default.FavoriteBorder, "Completa tus medidas", "Son privadas y solo se guardan en este teléfono", profile)
-        }
+        Image(painterResource(R.drawable.pacefit_route_art), contentDescription = null,
+            modifier = Modifier.fillMaxWidth().aspectRatio(320f / 96f).clip(MaterialTheme.shapes.large))
     }
 }
 

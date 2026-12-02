@@ -21,7 +21,7 @@
   migraciones y `supabase test db` terminó **PASS: 3 archivos, 117 pruebas** (`security` 34,
   `social` 62, `zones` 21).
 - Android integra `SocialViewModel`, `SocialScreen`, la pestaña **Social** y las RPCs sociales.
-  Room sube a esquema 5 con `local_settings.sharePresence` y `MIGRATION_4_5`. El servicio publica
+  Room sube a esquema 6 con `local_settings.sharePresence` y `MIGRATION_4_5`/`MIGRATION_5_6`. El servicio publica
   presencia cada ≥15 s durante una actividad y la limpia al pausar, finalizar o interrumpir.
   `RemoteRepository.sendMessage` llama a `social-message`, no a una RPC directa.
 - Verificación ejecutada: `assembleDebug`, `testDebugUnitTest`, `lintDebug` y
@@ -44,7 +44,7 @@
 - Se añadió la migración preparada `supabase/migrations/202611300001_zones.sql`:
   `zone_scores`, registro privado idempotente, `add_zone_meters`, vistas de propietario/ranking
   y RLS. **No se ha aplicado al proyecto Supabase** ni se ha desplegado Edge Function alguna.
-- Room sube a esquema 4 con `pending_zone_meters` y `MIGRATION_3_4`. `ZonePolicy` divide
+- Room sube a esquema 6 con `pending_zone_meters` y `MIGRATION_3_4`/`MIGRATION_5_6`. `ZonePolicy` divide
   cada tramo en celdas de 0,001°, pasos de 50 m y llamadas de como máximo 500 m; los
   identificadores son deterministas por sesión/puntos para que un reintento no sume dos veces.
   Los segmentos `ACTIVE` alimentan la cola; los vehículos/desconocidos quedan excluidos.
@@ -61,6 +61,215 @@
   ejecutarse en el backend local/cloud. No se marca PF-014 como Done ni se acredita aceptación
   física. Los informes quedan en `app/build/test-results/testDebugUnitTest/` y
   `app/build/reports/lint-results-debug.html`.
+
+## Distancia GPS durante la actividad `0.3.0-beta.5`
+
+- El recorrido se actualiza a partir de los puntos GPS de la sesión, sin
+  esperar al cierre de una ventana de clasificación. Comparte con el mapa la
+  regla de no unir puntos separados por más de 15 segundos.
+- La distancia a pie confirmada conserva su clasificación anterior y se
+  muestra por separado. El total GPS también está en el detalle guardado.
+- Compilación, pruebas unitarias, lint y ensamblado de pruebas completados.
+  SHA-256 del APK:
+  `8b03340f5370e7aec6346f890f3be57b0644127de142fd3d2dea19ea34e6d56c`.
+- En API 35 pasaron dos pruebas instrumentadas. Con puntos simulados, la
+  pantalla mostró 111,3 m y luego 222,6 m sin tramos clasificados, y omitió
+  el intervalo sin señal antes de sumar el siguiente par de puntos.
+
+## Diseño negro y rojo e icono adaptativo `0.3.0-beta.5`
+
+- Pasaron `assembleDebug`, `testDebugUnitTest` (44 pruebas),
+  `lintDebug` (0 errores, 21 avisos) y `assembleDebugAndroidTest`.
+- APK código 7, mínimo API 26, icono adaptativo verificado en el manifiesto
+  empaquetado y firma V2 con el certificado anterior. SHA-256:
+  `45fd4a7a1f805774ef3a8384558f3964911d65d06cf0dcf5413cae338ec17a79`.
+- En API 35 pasaron 11 pruebas de navegación y ubicación. Se revisaron las
+  capturas de Inicio y Ciudad con las ilustraciones y los títulos claros,
+  el mapa ampliado y la navegación en una pantalla estrecha con letra al 200%.
+
+## Sugerencias automáticas y permisos de Ciudad `0.3.0-beta.5` — 01/12/2026
+
+- La galería concede acceso solamente a la foto seleccionada. Al configurar
+  Ciudad se puede solicitar permiso de ubicación de Android; si se deniega, el
+  mapa y las coordenadas manuales siguen disponibles.
+- Las sugerencias están desactivadas hasta que la cuenta las autoriza. La
+  elección se guarda por cuenta en el teléfono y se puede cambiar en Privacidad
+  y datos. La categoría sugerida se marca al elegir una foto y se puede corregir.
+  Compartir en Comunidad sigue requiriendo confirmación.
+- Pasaron `assembleDebug`, `testDebugUnitTest` (44 pruebas), `lintDebug` (0
+  errores, 19 avisos) y `assembleDebugAndroidTest`. APK código 7, firma V2
+  verificada con el certificado anterior. SHA-256:
+  `21c172690fd4e6a2310655e540d296499fe36f170ce4a15d76f9237afec11c4c`.
+- Con la compilación anterior al ajuste final de la solicitud de ubicación
+  (`516555c0…`), en API 35, después de denegar la ubicación en Android, un JPEG
+  sintético elegido en la galería produjo una sola sugerencia real de Gemini.
+  La categoría quedó marcada, se pudo corregir y se usaron coordenadas manuales.
+  Al reiniciar se conservó la autorización; sin red se pudo clasificar
+  manualmente y, al desactivar la IA en Privacidad, seleccionar otra foto no
+  produjo otro envío.
+- En el APK final, se confirmó en API 35 que la configuración se guarda antes
+  de solicitar la ubicación de Android y que denegar el permiso y reiniciar no
+  repite la configuración. Pasaron las 12 pruebas instrumentadas de Ciudad,
+  ubicación y almacenamiento, incluida la migración 4→5.
+
+## Clasificación de fotos y detalle de publicaciones `0.3.0-beta.4` — 01/12/2026
+
+- Una clasificación fallida se muestra solo en el paso de clasificación. La
+  persona puede elegir una categoría manualmente; el detalle publicado no hereda
+  el aviso. Los avisos no muestran el texto de puntos de las recogidas y la ficha
+  del autor distingue «1 publicación» y «1 punto».
+- Con `3.6 Flash` el gateway devolvió `503 GEMINI_UNAVAILABLE` al probar un JPEG
+  sintético. Tras una prueba directa aprobada se desplegó `ai-gateway` v5 en
+  Supabase Free y se configuró `gemini-3.5-flash-lite`. Una llamada real, a través
+  del gateway y con una cuenta desechable, devolvió `WASTE`, `unsafe=false`.
+  Se eliminó la cuenta. La clave se conservó y no hubo reintentos automáticos.
+  Las cinco fotos reales de aceptación siguen pendientes.
+- Pasaron `assembleDebug`, `testDebugUnitTest` (44 pruebas), `lintDebug` (0
+  errores y 19 avisos) y `assembleDebugAndroidTest`, además de 83 pruebas Python,
+  13 pruebas Node con Google simulado y `deno check` para el gateway.
+  APK de depuración, código 6,
+  firma V2 verificada con el certificado anterior. SHA-256:
+  `94ea7bb5f3aee2040df6d065c8af533cfe3f6028c4792aa7912754ced96a5695`.
+- En API 35 se seleccionó un JPEG sintético desde la galería, se provocó un
+  fallo de conexión en la clasificación y se comprobó que el aviso quedó en
+  ese paso. Tras restaurar la conexión se publicó el aviso clasificado
+  manualmente; Comunidad mostró «0 puntos · 1 publicación» sin el aviso de
+  Gemini. Se eliminaron la publicación y la cuenta de prueba.
+- Pasaron las 29 pruebas instrumentadas en API 35 con ese APK, incluida la
+  integración con Supabase y el borrado de la cuenta de prueba y su avatar.
+
+## Galería y permiso de ubicación `0.3.0-beta.4` — 01/12/2026
+
+- Ciudad y Editar perfil usan el selector de fotos del sistema con acceso a una sola
+  imagen; Android abre Archivos si el selector no está disponible. El APK no solicita
+  permisos generales de fotos, almacenamiento o cámara.
+- En el paso Ubicación de Ciudad, «Usar mi ubicación para este registro» puede pedir
+  el permiso de Android. Concederlo no guarda ni publica la posición: se confirma en
+  el mapa. Marcar el lugar o escribir coordenadas sigue disponible sin el permiso.
+- Pasaron `assembleDebug`, `testDebugUnitTest` (44 pruebas), `lintDebug` (0 errores,
+  19 avisos) y `assembleDebugAndroidTest`. El APK conserva el certificado anterior.
+  SHA-256: `b4a3956831c2f5c350e3c526b3b5147884663adc1023f46b78f32ed5c614de6b`.
+- En API 35 se abrió el selector real de Android y se eligió un JPEG sintético sin
+  permisos generales de fotos ni ubicación. Se denegó y después se concedió la
+  ubicación desde el registro: se pudo avanzar tras marcar una posición simulada
+  sin iniciar una grabación. Pasaron 11 pruebas instrumentadas de selección,
+  ubicación y almacenamiento local.
+- En API 26 se comprobó que el sistema resuelve el selector alternativo en Archivos.
+  Pasó la prueba instrumentada de selección y guardado de una foto con coordenadas
+  manuales, sin pedir ubicación.
+
+## Preparación de la entrega del Integrante 4 — 01/12/2026
+
+- Se conservaron el APK `0.3.0-beta.4` y su SHA-256 `601ef6e098e1d6b7d02a2d7dbeaf217737cc2db36d868a127f573e24ab6e8167`.
+  Los resultados de la pestaña Comunidad de la sección siguiente corresponden a ese APK.
+- En el mismo APK pasaron **29 pruebas instrumentadas en cada API 26 y API 35**.
+  La ejecución en API 26 terminó en 94,485 s e incluyó el flujo remoto con OTP
+  generado por administración, publicación y limpieza verificada de la cuenta y el
+  avatar desechables.
+- **PF-001:** en API 26 y modo avión, sin cuenta, se guardó el perfil con coma
+  decimal, se comprobó tras forzar el cierre, se canceló un borrado y se
+  confirmó el siguiente. El perfil quedó vacío tras reabrir. Se verificó que
+  el borrador de edición se conserva al rotar de vertical a horizontal y
+  volver a vertical. Se acepta el emulador para este criterio.
+- Se volvieron a ejecutar **83 pruebas Python** de las herramientas de aceptación y
+  mantenimiento y **12 pruebas Node** del gateway con Google simulado. No se enviaron
+  fotos ni se acredita una nueva inferencia.
+- La auditoría de Supabase Free confirmó cinco migraciones, cinco funciones activas, RLS
+  en las tres tablas de negocio verificadas y dos buckets de fotos privados. No
+  se encontraron columnas de medidas de salud en el esquema `public`. La tarea
+  de retención de uso de IA terminó correctamente el 01/12 a las 03:20 UTC; la consulta
+  no encontró registros de uso de más de 30 días.
+- Se confirmó que la tarea local de respaldo finalizó la purga y validó el descifrado
+  de una copia completa reciente de datos de aplicación. Continúan sin constar copias
+  del proveedor ni PITR en el proyecto Free; no se ejecutó una recuperación de Auth.
+- La entrega y los criterios de aceptación pendientes están resumidos en
+  [ESTADO_ENTREGA.md](../ESTADO_ENTREGA.md).
+
+## Pestaña Comunidad `0.3.0-beta.4` — 01/12/2026
+
+- **Comunidad** reúne el mapa y la lista de publicaciones, su actualización y sus detalles.
+  Si hace falta, ofrece ir a Cuenta o a Editar perfil. **Ciudad** conserva el mapa de
+  consulta, las recogidas, los avisos y el historial propio. Compartir un registro sigue
+  requiriendo confirmación; no se modificaron las bases de datos.
+- Pasaron `assembleDebug`, `testDebugUnitTest` (44 pruebas), `lintDebug` (0 errores,
+  19 avisos) y `assembleDebugAndroidTest`. APK de depuración, código 6, firma V2
+  verificada con el certificado anterior. SHA-256:
+  `601ef6e098e1d6b7d02a2d7dbeaf217737cc2db36d868a127f573e24ab6e8167`.
+- En el mismo APK pasaron 29 pruebas instrumentadas en el emulador API 35. Se
+  verificaron la separación de Ciudad y Comunidad con una sesión de invitado, la
+  navegación con el texto al 200 % y el flujo remoto de publicación y borrado con
+  una cuenta desechable.
+- Con otra cuenta desechable y una publicación de prueba se comprobó el mapa
+  ampliado de Comunidad, la apertura del detalle desde la lista y la conservación
+  de esa vista al volver de Ciudad. El perfil siguió privado; se eliminaron la
+  publicación y la cuenta al terminar.
+
+## Navegación simplificada `0.3.0-beta.4` — 01/12/2026
+
+- Inicio resume los registros y solo ofrece volver a Actividad si queda una sin finalizar.
+  Los historiales y las acciones siguen en Actividad y Ciudad.
+- Ciudad dejó de mostrar el estado de cuenta y el correo. Solo ofrece iniciar sesión o
+  editar el perfil cuando hace falta para acceder a las publicaciones de la comunidad.
+  La edición de nombre, foto y visibilidad está reunida en Editar perfil.
+- Se retiraron el visor de tablas SQLite y sus rutas internas de las pantallas de la app.
+  Ajustes conserva la ventana de transporte y el acceso a Privacidad y datos, incluido
+  el borrado local con confirmación. No se modificó el esquema de Room en esta revisión.
+- Pasaron `assembleDebug`, `testDebugUnitTest` (44 pruebas), `lintDebug` (0 errores,
+  19 avisos) y `assembleDebugAndroidTest`. APK de depuración, código 6, con la misma
+  firma V2 que la compilación anterior. SHA-256:
+  `43c4fafdff4d7500294615c2bf55502a95808b9ab0365c7599c31dbd6fa66c7a`.
+- En el APK final pasaron 29 pruebas instrumentadas en API 35, incluidas la navegación
+  de Invitado en Ciudad, el acceso a privacidad y transporte sin visor SQLite y la
+  publicación y eliminación con una cuenta desechable.
+- Con otra cuenta desechable se comprobó que el correo solo se muestra en Cuenta y
+  que, al guardar el nombre en Editar perfil, Ciudad carga las publicaciones sin
+  tener que hacer público el perfil.
+
+## Mapa ampliado y perfil social `0.3.0-beta.4` — 30/11/2026
+
+- Actividad y Ciudad comparten el mapa OpenStreetMap con vista ampliada, controles de
+  zoom, reencuadre y acceso a Ajustes si la ubicación está desactivada. La posición del
+  mapa sigue siendo temporal y no inicia la grabación.
+- Perfil muestra avatar y nombre, visibilidad y, al publicarlo, los puntos y publicaciones
+  de Ciudad. Los datos de salud permanecen en su pantalla privada. Las fotos se importan
+  sin metadatos; la publicación del perfil requiere confirmación.
+- En el proyecto Free autorizado se aplicó la migración `202611300001` y se desplegaron
+  `profile-photo` y `account-delete`. Con dos cuentas desechables y un JPEG sintético se
+  comprobó la carga, lectura del avatar mediante un enlace de 120 segundos tras dar el
+  consentimiento, rechazo de nuevos enlaces antes de publicarlo y después de ocultarlo,
+  y eliminación del archivo y la cuenta. La consulta anónima fue denegada. Se limpiaron
+  ambas cuentas.
+- Pasaron `assembleDebug`, `testDebugUnitTest` (44 pruebas), `lintDebug` (0 errores,
+  19 avisos) y `assembleDebugAndroidTest`. APK de depuración, código 6 y firma V2
+  verificada con el mismo certificado que la compilación anterior, SHA-256:
+  `1f8484d555746f8276d519fefd3a78e089cc0b8533a6b9e0eb8e3eb18d2a6157`.
+- En el emulador desechable API 35 (`emulator-5568`), el APK final se instaló sobre la
+  compilación anterior. Se verificaron ambos mapas ampliados, zoom, cierre con el botón
+  y con Atrás, posición simulada en Lima y el acceso a Ajustes con la ubicación
+  desactivada. La atribución de OpenStreetMap queda visible sobre la barra del sistema.
+  También pasaron tres pruebas instrumentadas del APK final: mapa ampliado, navegación
+  con texto grande y ubicación de consulta sin iniciar la grabación. Capturas en
+  `opencode/pacefit-map-social/`.
+- La compilación inmediatamente anterior al ajuste final de márgenes del mapa
+  (`6903161b78799801caec81b3f11201444d30cc5697cc7fc395f4f80ed9e2a679`)
+  pasó las 29 pruebas instrumentadas en API 35, incluida la carga, publicación,
+  ocultación y eliminación de un avatar con una cuenta desechable. Se usó un código
+  generado por administración y una imagen sintética; no fue una prueba de correo
+  recibido ni de GPS en un teléfono físico.
+
+## Corrección del mapa `0.3.0-beta.4` — 30/11/2026
+
+- Se reprodujo «API KEY REQUIRED» en Actividad: CARTO devolvía la leyenda como imagen
+  con HTTP 200. El mapa vuelve a usar las teselas estándar de OpenStreetMap por HTTPS,
+  sin clave de API; se actualizó la atribución y el texto de privacidad.
+- En el emulador desechable API 35 (`emulator-5568`), se instaló el APK corregido sobre
+  la versión que mostraba el error. Sin borrar la caché, Actividad y Ciudad mostraron
+  calles, nombres y ubicación simulada en Lima. Se verificó la descarga de una tesela
+  nueva de OpenStreetMap mientras la imagen anterior de CARTO seguía en caché. Capturas:
+  `opencode/pacefit-map/{actividad-antes,actividad-corregido,ciudad-corregido}.png`.
+- Pasaron `assembleDebug`, `testDebugUnitTest` (44 pruebas), `lintDebug` (0 errores,
+  19 avisos) y `assembleDebugAndroidTest`. APK de depuración, código 6, SHA-256:
+  `ff7f5d192c727aa82c70bd8f652177f33be5977450eaf11a2a478eb7d8c08303`.
 
 ## Revisión UX `0.3.0-beta.3` — 28–29/11/2026
 

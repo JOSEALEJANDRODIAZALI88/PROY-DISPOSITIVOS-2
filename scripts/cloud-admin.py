@@ -184,7 +184,7 @@ def deploy_gemini():
     # New Google authorization keys need not use the legacy AIza prefix.
     if not re.fullmatch(r"[A-Za-z0-9_.-]{20,512}", values.get("GEMINI_API_KEY", "")):
         raise RuntimeError("Private Gemini key is missing or invalid; no secrets changed.")
-    if not re.fullmatch(r"gemini-\d+(?:\.\d+)?-flash", values.get("GEMINI_MODEL", "")):
+    if not re.fullmatch(r"gemini-\d+(?:\.\d+)?-flash(?:-lite)?", values.get("GEMINI_MODEL", "")):
         raise RuntimeError("Select an available stable Flash model in the private setup.")
     from gemini_validation import inspect_models
     result = inspect_models(values["GEMINI_API_KEY"])

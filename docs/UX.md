@@ -1,19 +1,21 @@
 # PaceFit — Organización por tareas
 
-## Integración PF-013 — quinta entrada Social
+## Navegación simplificada en `0.3.0-beta.5`
 
-La comunidad añade una pestaña **Social** entre Actividad y Ciudad. La revisión
-`0.3.0-beta.3` describe cuatro apartados porque es histórica; la barra actual tiene cinco.
-La pantalla conserva la tarea dominante: elegir visibilidad, buscar corredores cercanos,
-gestionar solicitudes/matches y conversar.
-
-- La presencia es opt-in y solo se publica durante una actividad. La interfaz explica que no
-  se comparten salud, rutas, fotos ni coordenadas exactas.
-- Los bloqueos se confirman en un diálogo y eliminan match, mensajes y visibilidad de ambos.
-- El chat muestra solo a los participantes, limita el texto a 500 caracteres y advierte que la
-  moderación determinista del servidor bloquea enlaces, correos y teléfonos.
-- La pantalla no se ha validado en dispositivo ni con dos cuentas; no se acredita aceptación
-  física. Los detalles de verificación están en [VERIFICACION.md](VERIFICACION.md).
+- **Inicio** resume los registros del teléfono, ofrece volver a una actividad pendiente y
+  abre **Zonas y ranking** (PF-014).
+- **Actividad** agrupa la grabación y su historial. **Ciudad** reúne el mapa de consulta,
+  la creación de recogidas y avisos, y los registros propios.
+- **Social** (PF-013) queda entre Actividad y Ciudad: visibilidad opt-in durante la actividad,
+  corredores a 1500 m, solicitudes, matches, bloqueo y chat moderado en servidor. No comparte
+  salud, rutas, fotos ni coordenadas exactas.
+- **Comunidad** reúne las publicaciones compartidas y sus detalles en un mapa o lista.
+  El acceso contextual a Cuenta o Editar perfil solo aparece si hace falta para consultarlas.
+- **Perfil** reúne el perfil social y el acceso al perfil de salud. El nombre, la foto y la
+  visibilidad se editan en **Editar perfil**; el correo y el cierre de sesión están en **Cuenta**.
+- El engranaje de **Perfil** abre **Ajustes**, con la configuración de transporte y
+  **Privacidad y datos → Borrar datos del teléfono**. Las tablas y rutas de almacenamiento
+  se inspeccionan desde [Android Studio](SQLITE.md#consultar-desde-android-studio).
 
 ## Edición `0.3.0-beta.3` — revisión de distribución
 
@@ -53,8 +55,8 @@ haya publicaciones en el mapa; solo un arrastre real desactiva el seguimiento.
 | Ciudad | Explorar el mapa o la lista | Recoger residuos, reportar un problema y Mis registros |
 | Perfil | Consultar/editar medidas privadas | Mi cuenta, Ajustes y Privacidad y datos |
 
-El historial ya no ocupa la pantalla de grabación. SQLite sigue disponible en
-**Perfil → Ajustes → Avanzado → Ver tablas SQLite y directorios**.
+El historial ya no ocupa la pantalla de grabación. Las tablas SQLite se inspeccionan desde
+**Android Studio → App Inspection → Database Inspector**.
 Las preferencias técnicas de transporte quedan en Avanzado, no antes del mapa.
 Las medidas se agrupan separadas de la información personal. La eliminación de cuenta
 se despliega explícitamente dentro de Mi cuenta; no es la acción principal del perfil.
@@ -95,9 +97,15 @@ En el paso Ubicación de una recogida/aviso puedes:
 2. Centrar tu posición y elegir **Usar mi ubicación para este registro**.
 3. Desplegar **Introducir coordenadas manualmente**, con coma decimal y sin permiso GPS.
 
-Colocar el marcador no publica nada. Se mantienen la confirmación de clasificación,
-el consentimiento local y la autorización separada para publicar.
-La cuenta sigue siendo opcional para guardar registros privados.
+Colocar el marcador no publica nada. Guardar confirma la categoría elegida y publicar
+requiere una autorización separada. La cuenta sigue siendo opcional para guardar registros privados.
+
+En beta.5, al crear el primer registro de Ciudad se puede pedir el permiso de ubicación
+de Android y, con una cuenta y un nombre de perfil, autorizar las sugerencias automáticas.
+La galería concede acceso solo a la imagen elegida. Si la IA está autorizada, elegir una
+foto nueva abre la sugerencia y marca la categoría; siempre se puede corregir o clasificar
+manualmente. La preferencia se recuerda en el teléfono por cuenta y se puede cambiar en
+**Perfil → Ajustes → Privacidad y datos**.
 
 ### Cargas y operaciones críticas
 

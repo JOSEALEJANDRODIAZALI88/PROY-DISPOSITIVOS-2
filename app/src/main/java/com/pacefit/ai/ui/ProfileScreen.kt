@@ -1,57 +1,179 @@
 package com.pacefit.ai.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import com.pacefit.ai.ui.components.PaceButton as Button
 import com.pacefit.ai.ui.components.PaceOutlinedButton as OutlinedButton
-import com.pacefit.ai.ui.components.PaceFilterChip as FilterChip
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import com.pacefit.ai.domain.ProfileSex
 import com.pacefit.ai.ui.theme.PaceColors
 
 @Composable
-fun ProfileOverview(state: ProfileUiState, email: String?, health: () -> Unit, account: () -> Unit,
-    settings: () -> Unit, privacy: () -> Unit) {
-    Page("Mi perfil", "Tu cuenta, tus medidas privadas y tus ajustes.") {
-        MenuCard(Icons.Default.AccountCircle, "Mi cuenta",
-            email ?: "Inicia sesión para publicar en tu ciudad", account)
-        SectionTitle("Tus datos de salud")
-        SurfaceCard {
-            val profile = state.profile
-            if (profile == null) {
-                Text("Aún no has guardado medidas.", style = MaterialTheme.typography.titleMedium)
-                Text("Son privadas y se quedan en este teléfono. No necesitas una cuenta.",
-                    style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted)
-                Button(health, Modifier.fillMaxWidth()) { Text("Crear mi perfil") }
+fun ProfileOverview(cloud: CloudViewModel, edit: () -> Unit, health: () -> Unit, account: () -> Unit) {
+    val remote by cloud.state.collectAsStateWithLifecycle()
+    val session by cloud.session.collectAsStateWithLifecycle()
+    val userId = session?.userId
+    val own = remote.takeIf { userId != null && it.profileOwnerId == userId }
+    val name = own?.publicName.orEmpty()
+    val public = own?.isProfilePublic
+    val activity = own?.publicActivity
+    val localPhoto = own?.socialProfile?.photoName?.let(cloud::profilePhotoFile)
+    LaunchedEffect(userId) { cloud.refreshSocial() }
+
+    Page("") {
+        HeroCard {
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SocialAvatar((if (public == true) own?.avatarUrl else null) ?: localPhoto, name)
+                Text(name.ifBlank { if (session == null) "Tu espacio en PaceFit" else "Tu perfil PaceFit" },
+                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center)
+                if (session != null) Surface(shape = CircleShape, color = PaceColors.Surface.copy(alpha = .7f)) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(if (public == true) Icons.Default.Public else Icons.Default.Lock, null,
+                            Modifier.size(16.dp), tint = PaceColors.Accent)
+                        Text(when {
+                            public == true -> "Perfil público"
+                            public == false -> "Perfil privado"
+                            else -> "Visibilidad sin confirmar"
+                        }, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+            if (session == null) {
+                Text("Inicia sesión para añadir tu nombre y foto.", style = MaterialTheme.typography.bodySmall)
+                Button(account, Modifier.fillMaxWidth()) { Text("Mi cuenta") }
             } else {
-                MetricGrid(listOf(
-                    "${decimal(profile.weightKg)} kg" to "Peso",
-                    "${decimal(profile.heightCm)} cm" to "Estatura",
-                    "${profile.age} años" to "Edad"))
-                Text("Solo en este teléfono · actualizado ${formatDate(profile.updatedAt)}",
-                    style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted)
-                OutlinedButton(health, Modifier.fillMaxWidth()) { Text("Editar mis datos") }
+                OutlinedButton(edit, Modifier.fillMaxWidth(), enabled = remote.loaded && !remote.critical) {
+                    Icon(Icons.Default.Edit, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Editar perfil")
+                }
             }
         }
-        SectionTitle("Ajustes y privacidad")
-        GroupCard {
-            GroupRow(Icons.Default.Shield, "Privacidad y datos",
-                "Qué compartes, qué puedes borrar y qué no sale del teléfono", privacy)
-            HorizontalDivider(color = PaceColors.Outline)
-            GroupRow(Icons.Default.Settings, "Ajustes", "Idioma, datos avanzados y visor SQLite", settings)
+        if (public == true) {
+            SectionTitle("En la comunidad")
+            if (activity != null) MetricGrid(listOf(
+                activity.totalPoints.toString() to "Puntos de ciudad",
+                activity.entriesCount.toString() to "Publicaciones"))
+            else LinearProgressIndicator(Modifier.fillMaxWidth())
         }
-        Text("PaceFit orienta tu actividad; no diagnostica ni sustituye a un profesional sanitario.",
-            style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted)
+        GroupCard {
+            GroupRow(Icons.Default.FavoriteBorder, "Perfil de salud", "Medidas privadas de este teléfono", health)
+            if (session != null) {
+                HorizontalDivider(color = PaceColors.Outline)
+                GroupRow(Icons.Default.AccountCircle, "Mi cuenta", "Correo electrónico y seguridad", account)
+            }
+        }
+    }
+}
+
+@Composable
+fun SocialProfileEditor(cloud: CloudViewModel) {
+    val remote by cloud.state.collectAsStateWithLifecycle()
+    val session by cloud.session.collectAsStateWithLifecycle()
+    val userId = session?.userId
+    val own = remote.takeIf { userId != null && it.profileOwnerId == userId }
+    val currentName = own?.publicName.orEmpty()
+    val public = own?.isProfilePublic
+    val localPhoto = own?.socialProfile?.photoName?.let(cloud::profilePhotoFile)
+    val canEdit = own?.loaded == true && !remote.busy && cloud.configured
+    var nameDraft by rememberSaveable(userId) { mutableStateOf<String?>(null) }
+    var publishWithPicker by rememberSaveable(userId) { mutableStateOf(false) }
+    var confirmPublication by rememberSaveable(userId) { mutableStateOf(false) }
+    val name = nameDraft ?: currentName
+    LaunchedEffect(userId) { cloud.refreshSocial() }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null && canEdit) cloud.saveProfilePhoto(uri.toString(), publishWithPicker && public == true)
+        publishWithPicker = false
+    }
+    Page("Tu nombre y foto", "Personaliza cómo apareces en PaceFit.") {
+        if (remote.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        remote.error?.let { Notice(it, true) }
+        SurfaceCard {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                SocialAvatar(localPhoto ?: own?.avatarUrl, name)
+            }
+            OutlinedButton({
+                publishWithPicker = public == true
+                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }, enabled = canEdit, modifier = Modifier.fillMaxWidth()) {
+                Text(if (public == true) "Cambiar foto pública" else "Elegir foto de perfil")
+            }
+            Text(if (public == true) "La nueva foto se verá en tu perfil público." else "La foto se guarda solo en este teléfono.",
+                style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted)
+        }
+        SurfaceCard {
+            OutlinedTextField(name, { if (it.length <= 50) nameDraft = it },
+                Modifier.fillMaxWidth(), enabled = canEdit, singleLine = true,
+                label = { Text("Nombre público") })
+            Button({ cloud.savePublicName(name) }, modifier = Modifier.fillMaxWidth(),
+                enabled = canEdit && name.trim().length in 2..50 && name.trim() != currentName) {
+                Text("Guardar nombre público")
+            }
+        }
+        SectionTitle("Visibilidad")
+        SurfaceCard {
+            if (public == null) {
+                Text("Aún no podemos confirmar si tu perfil es público.")
+                TextButton(cloud::refreshSocial, enabled = canEdit) { Text("Comprobar visibilidad") }
+            } else {
+                CheckLine(public, { if (it) confirmPublication = true else cloud.setSocialVisibility(false) },
+                    "Mostrar mi perfil a la comunidad", canEdit && (public || currentName.isNotBlank()))
+                if (!public && currentName.isBlank()) Text("Guarda tu nombre antes de hacer público el perfil.",
+                    style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted)
+            }
+            Text("Se muestran tu nombre, foto, puntos y número de publicaciones. Tu correo, salud y recorridos nunca aparecen en tu perfil público.",
+                style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted)
+        }
+    }
+    if (confirmPublication && canEdit && public == false) ConfirmDialog("¿Mostrar tu perfil a la comunidad?",
+        "Se harán visibles tu nombre, tu foto si has elegido una, tus puntos y tu número de publicaciones.",
+        { confirmPublication = false }, { confirmPublication = false; cloud.setSocialVisibility(true) })
+}
+
+@Composable
+internal fun SocialAvatar(model: Any?, initial: String, size: Dp = 104.dp) {
+    val context = LocalContext.current
+    Box(Modifier.size(size).border(2.dp, PaceColors.Accent, CircleShape)
+        .padding(5.dp).clip(CircleShape).background(PaceColors.SurfaceVariant),
+        contentAlignment = Alignment.Center) {
+        if (initial.isBlank()) Icon(Icons.Default.Person, null, Modifier.size(size * .4f), tint = PaceColors.Accent)
+        else Text(initial.take(1).uppercase(), style = MaterialTheme.typography.headlineLarge, color = PaceColors.Accent)
+        if (model != null) {
+            // Signed URLs and private files must not linger in a separate image cache.
+            val request = remember(model, context) {
+                ImageRequest.Builder(context).data(model)
+                    .diskCachePolicy(CachePolicy.DISABLED)
+                    .memoryCachePolicy(CachePolicy.DISABLED).build()
+            }
+            AsyncImage(request, "Foto de perfil", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        }
     }
 }
 

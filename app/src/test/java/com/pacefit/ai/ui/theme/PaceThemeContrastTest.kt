@@ -20,14 +20,15 @@ class PaceThemeContrastTest {
         }
     }
 
-    @Test fun backgroundIsDarkAndPrimaryRemainsCoral() {
-        assertTrue(PaceColors.Background.luminance() < .02f)
-        assertTrue(PaceColorScheme.primary == Color(0xFFFF5C58))
+    @Test fun brandingUsesBlackAndRed() {
+        assertTrue(PaceColors.Background == Color.Black)
+        assertTrue(PaceColors.Red == Color(0xFFFF0808))
     }
 
     @Test fun bodyTextIsReadableOnCardsAndEveryHeroGradientStop() {
         readable(PaceColors.OnBackground, listOf(PaceColors.Background, PaceColors.Surface,
-            PaceColors.SurfaceVariant, Color(0xFF8D2D35), Color(0xFF4C202A), Color(0xFF28161C)))
+            PaceColors.SurfaceVariant, PaceColors.Burgundy, PaceColors.DeepRed))
+        readable(PaceColors.SurfaceVariant, listOf(PaceColors.LightSurface))
     }
 
     @Test fun secondaryCopyRemainsReadableOnNeutralSurfaces() {
@@ -35,14 +36,14 @@ class PaceThemeContrastTest {
             PaceColors.SurfaceVariant))
     }
 
-    @Test fun primaryButtonUsesDarkTextReadableOnBothCoralGradientStops() {
-        readable(PaceColors.OnCoral, listOf(Color(0xFFFF7A69), Color(0xFFED4B50), PaceColors.Coral))
+    @Test fun primaryButtonAndAccentTextMeetContrast() {
+        readable(PaceColors.OnBackground, listOf(PaceColors.ActionRed))
+        readable(PaceColors.Accent, listOf(PaceColors.Background, PaceColors.Surface, PaceColors.SurfaceVariant))
     }
 
     @Test fun errorAndSelectedChipTextIsReadable() {
         readable(PaceColorScheme.onErrorContainer, listOf(PaceColorScheme.errorContainer))
-        readable(Color(0xFFFFF4F1), listOf(Color(0xFF743236)))
-        readable(Color(0xFFF4D3D0), listOf(Color(0xFF40262C)))
+        readable(PaceColors.OnBackground, listOf(PaceColors.Burgundy, PaceColors.SurfaceVariant))
     }
 
     @Test fun interactiveOutlinesHaveNonTextContrast() {

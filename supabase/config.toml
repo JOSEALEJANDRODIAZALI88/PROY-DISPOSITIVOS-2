@@ -48,3 +48,6 @@ verify_jwt = false
 
 [functions.account-delete]
 verify_jwt = false
+
+[functions.profile-photo]
+verify_jwt = false
