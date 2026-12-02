@@ -29,6 +29,7 @@ open class PaceFitApplication : Application() {
                 HealthDatabase.MIGRATION_6_7,
                 HealthDatabase.MIGRATION_7_8,
                 HealthDatabase.MIGRATION_8_9,
+                HealthDatabase.MIGRATION_9_10,
             )
             .build()
     }
@@ -38,7 +39,7 @@ open class PaceFitApplication : Application() {
     val localRepository: LocalRepository by lazy {
         LocalRepository(database, PrivatePhotoStore(this, dataRoot), getDatabasePath(databaseName))
     }
-    val activityRepository by lazy { ActivityRepository(database, localRepository) }
+    val activityRepository by lazy { ActivityRepository(database, localRepository) { remoteRepository.session.value?.userId } }
     val foodRepository by lazy { FoodRepository(database, localRepository) }
     val advisorRepository by lazy { AdvisorRepository(database, localRepository, remoteRepository::advise) }
     val heartRateRepository by lazy { HeartRateRepository(database, localRepository) }

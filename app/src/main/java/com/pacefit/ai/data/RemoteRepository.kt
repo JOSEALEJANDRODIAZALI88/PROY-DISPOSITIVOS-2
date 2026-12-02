@@ -450,15 +450,18 @@ class RemoteRepository(context: Context, private val database: HealthDatabase, p
         authorized("/functions/v1/city-delete", "POST", json(JSONObject().put("id", id)))
         local.access { database.publicationDao().delete(id) }
     }
-    suspend fun addZoneMeters(entry: PendingZoneMeterEntity): ZoneProgress {
-        val data = JSONArray(authorized("/rest/v1/rpc/add_zone_meters", "POST", json(JSONObject()
-            .put("p_latitude", entry.latitude).put("p_longitude", entry.longitude)
-            .put("p_meters", entry.meters).put("p_request_id", entry.requestId))))
+    private suspend fun addZoneMeters(entry: PendingZoneMeterEntity): ZoneProgress {
+        val owner = requireNotNull(entry.owner)
+        val cell = com.pacefit.ai.domain.ZonePolicy.cellId(entry.latitude, entry.longitude)
+        val data = JSONArray(raw("/rest/v1/rpc/submit_zone_leg", "POST", json(JSONObject()
+            .put("p_cell", cell).put("p_delta_lat", entry.deltaLat).put("p_delta_lng", entry.deltaLng)
+            .put("p_started", entry.createdAt).put("p_duration", entry.duration)
+            .put("p_request_id", entry.requestId)), token(expectedUserId = owner)))
         val row = data.getJSONObject(0)
         return ZoneProgress(row.getString("cell_id"), row.getDouble("meters"))
     }
-    suspend fun flushZones(): List<ZoneCell> {
-        local.zoneQueue().forEach { entry ->
+    suspend fun flushZones(owner: String): List<ZoneCell> {
+        local.zoneQueue(owner).forEach { entry ->
             try {
                 addZoneMeters(entry)
                 local.zoneSent(entry.requestId)

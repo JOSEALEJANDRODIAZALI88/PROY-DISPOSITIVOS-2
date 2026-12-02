@@ -55,6 +55,10 @@ fun ZonesScreen(zones: ZoneViewModel, location: MapLocationViewModel, locate: ()
                 ))
                 state.error?.let { Notice(it, true) }
                 state.message?.let { Notice(it) }
+                if (state.pending > 0) {
+                    Text("Envía solo los tramos de esta cuenta: celda aproximada, hora, duración y desplazamiento sin dirección. El servidor calcula los metros; los tramos de semanas anteriores no puntúan.")
+                    Button({ zones.refresh(share = true) }, enabled = !state.busy) { Text("Compartir mis tramos") }
+                }
                 SectionTitle("Ranking semanal", {
                     TextButton({ zones.refresh() }, enabled = !state.busy) { Text("Actualizar") }
                 })
@@ -81,7 +85,7 @@ fun ZonesScreen(zones: ZoneViewModel, location: MapLocationViewModel, locate: ()
                     }
                 }
                 if (state.cells.any { it.disputed }) Notice("Hay celdas empatadas: se muestran como disputa hasta que alguien acumule más metros.")
-                Notice("Solo se comparten la celda aproximada y los metros. No se suben rutas, salud ni coordenadas exactas.")
+                Notice("Consultar el ranking no envía tramos. Tus coordenadas GPS exactas y tus datos de salud permanecen en el teléfono.")
             }
         }
     }

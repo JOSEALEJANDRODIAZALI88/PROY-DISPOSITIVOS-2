@@ -14,6 +14,7 @@ data class ActivitySessionEntity(
     val endedAt: Long? = null,
     val state: String = "ACTIVE",
     val durationMillis: Long = 0,
+    val zoneOwner: String? = null,
 )
 
 @Entity(tableName = "route_points",
@@ -75,7 +76,8 @@ interface ActivityDao {
     @Query("DELETE FROM activity_sessions") suspend fun deleteAll()
 }
 
-class ActivityRepository(private val database: HealthDatabase, private val local: LocalRepository) {
+class ActivityRepository(private val database: HealthDatabase, private val local: LocalRepository,
+                         private val currentUser: () -> String? = { null }) {
     val sessions get() = database.activityDao().sessions()
     val walkingDistances get() = database.activityDao().walkingDistances()
     fun points(id: String) = database.activityDao().points(id)
@@ -84,7 +86,7 @@ class ActivityRepository(private val database: HealthDatabase, private val local
     suspend fun unfinished() = local.access { database.activityDao().unfinished() }
     suspend fun start(): ActivitySessionEntity = local.access {
         check(database.activityDao().unfinished() == null) { "Finaliza o continúa la actividad pendiente." }
-        ActivitySessionEntity(UUID.randomUUID().toString(), System.currentTimeMillis()).also { database.activityDao().save(it) }
+        ActivitySessionEntity(UUID.randomUUID().toString(), System.currentTimeMillis(), zoneOwner = currentUser()).also { database.activityDao().save(it) }
     }
     suspend fun change(id: String, state: String, extraMillis: Long = 0) = local.access {
         require(state in setOf("ACTIVE", "PAUSED", "FINISHED", "INTERRUPTED"))
@@ -103,23 +105,26 @@ class ActivityRepository(private val database: HealthDatabase, private val local
         }
     }
     suspend fun creditZones(sessionId: String) = local.access {
+        val owner = database.activityDao().find(sessionId)?.zoneOwner ?: return@access
+        if (currentUser() != owner) return@access
         val points = database.activityDao().points(sessionId).first()
         val active = database.activityDao().segments(sessionId).first().filter { it.includedInMetrics }
         if (active.isEmpty()) return@access
         points.zipWithNext().forEach { (a, b) ->
             if (b.timeMillis - a.timeMillis !in 1..15_000) return@forEach
-            if (active.none { a.timeMillis >= it.startedAt && a.timeMillis < it.endedAt }) return@forEach
+            if (active.none { a.timeMillis >= it.startedAt && b.timeMillis <= it.endedAt }) return@forEach
             val meters = runCatching {
                 ZonePolicy.distanceMeters(a.latitude, a.longitude, b.latitude, b.longitude)
             }.getOrNull() ?: return@forEach
-            val legs = runCatching {
-                ZonePolicy.legs(sessionId, a.id, b.id, a.latitude, a.longitude, b.latitude, b.longitude, meters)
-            }.getOrNull() ?: return@forEach
-            legs.forEach { leg ->
-                    database.localDao().insertZoneMeter(
-                        PendingZoneMeterEntity(leg.requestId, leg.latitude, leg.longitude, leg.meters, a.timeMillis)
-                    )
-                }
+            val duration = b.timeMillis - a.timeMillis
+            if (!meters.isFinite() || meters <= 0 || meters > duration * 0.010) return@forEach
+            val lngDelta = (b.longitude - a.longitude + 540.0) % 360.0 - 180.0
+            val midpointLongitude = (a.longitude + lngDelta / 2 + 540.0) % 360.0 - 180.0
+            val request = UUID.nameUUIDFromBytes("zone:$sessionId:${a.id}:${b.id}".toByteArray()).toString()
+            database.localDao().insertZoneMeter(PendingZoneMeterEntity(request,
+                (a.latitude + b.latitude) / 2, midpointLongitude, meters, a.timeMillis,
+                owner = owner, duration = duration, deltaLat = kotlin.math.abs(b.latitude - a.latitude),
+                deltaLng = kotlin.math.abs(lngDelta)))
         }
     }
 

@@ -36,7 +36,7 @@ class LocalRepository(
     val segments get() = dao.observeSegments()
     val plogging get() = dao.observePlogging()
     val reports get() = dao.observeReports()
-    val pendingZones get() = dao.observeZoneMeterCount()
+    fun pendingZones(owner: String) = dao.countForOwner(owner)
     val cityPreferences get() = combine(dao.observeSettings(), dao.observePhotoAiPreferences()) { settings, choices ->
         CityPreferences(settings?.citySetupSeen ?: false, choices.associate { it.userId to it.enabled })
     }
@@ -209,7 +209,7 @@ class LocalRepository(
         }
     }
 
-    internal suspend fun zoneQueue(): List<PendingZoneMeterEntity> = locked { dao.pendingZoneMeters() }
+    internal suspend fun zoneQueue(owner: String): List<PendingZoneMeterEntity> = locked { dao.pendingForOwner(owner) }
     internal suspend fun zoneSent(requestId: String) = locked { dao.deleteZoneMeter(requestId) }
     internal suspend fun zoneFailed(requestId: String) = locked { dao.retryZoneMeter(requestId) }
 

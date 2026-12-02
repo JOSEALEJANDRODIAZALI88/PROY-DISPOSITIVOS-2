@@ -62,6 +62,10 @@ data class PendingZoneMeterEntity(
     val meters: Double,
     val createdAt: Long,
     val attempts: Int = 0,
+    val owner: String? = null,
+    val duration: Long? = null,
+    val deltaLat: Double? = null,
+    val deltaLng: Double? = null,
 )
 
 @Entity(tableName = "photo_ai_preferences")
@@ -116,6 +120,12 @@ interface LocalDao {
 
     @Query("SELECT * FROM pending_zone_meters ORDER BY createdAt, requestId")
     suspend fun pendingZoneMeters(): List<PendingZoneMeterEntity>
+
+    @Query("SELECT * FROM pending_zone_meters WHERE owner = :owner ORDER BY createdAt, requestId")
+    suspend fun pendingForOwner(owner: String): List<PendingZoneMeterEntity>
+
+    @Query("SELECT COUNT(*) FROM pending_zone_meters WHERE owner = :owner")
+    fun countForOwner(owner: String): Flow<Int>
 
     @Query("SELECT COUNT(*) FROM pending_zone_meters")
     fun observeZoneMeterCount(): Flow<Int>

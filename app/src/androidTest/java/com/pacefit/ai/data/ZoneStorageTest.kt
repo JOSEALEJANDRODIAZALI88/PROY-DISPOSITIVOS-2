@@ -31,7 +31,7 @@ class ZoneStorageTest {
                 HealthDatabase.MIGRATION_3_4, HealthDatabase.MIGRATION_4_5)
             .build()
         local = LocalRepository(database, PrivatePhotoStore(context, root), context.getDatabasePath(name))
-        activity = ActivityRepository(database, local)
+        activity = ActivityRepository(database, local) { "cuenta-de-prueba" }
     }
 
     @Before fun prepare() = open()
@@ -47,13 +47,14 @@ class ZoneStorageTest {
         activity.point(RoutePointEntity(sessionId = session.id, timeMillis = 0, latitude = -16.5005,
             longitude = -68.1505, accuracy = 5.0, speedKmh = 6.0, altitudeMeters = null, pressureHpa = null), 0)
         activity.point(RoutePointEntity(sessionId = session.id, timeMillis = 5_000, latitude = -16.5005,
-            longitude = -68.1495, accuracy = 5.0, speedKmh = 6.0, altitudeMeters = null, pressureHpa = null), 5_000)
+             longitude = -68.1503, accuracy = 5.0, speedKmh = 6.0, altitudeMeters = null, pressureHpa = null), 5_000)
         activity.segment(session.id, DetectedSegment(0, 5_000, 106.0, 6.0, 10,
             ActivityHint.WALK, TransportClass.ACTIVE))
         activity.change(session.id, "FINISHED", 0)
         activity.creditZones(session.id)
         val queued = database.localDao().pendingZoneMeters()
         assertTrue(queued.isNotEmpty())
+        assertTrue(database.localDao().pendingForOwner("otra-cuenta").isEmpty())
         assertTrue(queued.all { it.meters in 0.001..500.0 })
         activity.creditZones(session.id)
         assertEquals(queued.size, database.localDao().pendingZoneMeters().size)
@@ -81,7 +82,7 @@ class ZoneStorageTest {
         activity.point(RoutePointEntity(sessionId = session.id, timeMillis = 0, latitude = 0.0,
             longitude = 0.0, accuracy = 5.0, speedKmh = 6.0, altitudeMeters = null, pressureHpa = null), 0)
         activity.point(RoutePointEntity(sessionId = session.id, timeMillis = 5_000, latitude = 0.0,
-            longitude = 0.001, accuracy = 5.0, speedKmh = 6.0, altitudeMeters = null, pressureHpa = null), 5_000)
+            longitude = 0.0002, accuracy = 5.0, speedKmh = 6.0, altitudeMeters = null, pressureHpa = null), 5_000)
         activity.segment(session.id, DetectedSegment(0, 5_000, 111.0, 6.0, 10,
             ActivityHint.WALK, TransportClass.ACTIVE))
         activity.change(session.id, "FINISHED", 0)
