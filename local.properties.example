@@ -1,5 +1,0 @@
-# Copia estas líneas a local.properties (que NO se versiona). Nunca uses la clave service_role.
-SUPABASE_URL=https://TU-PROYECTO.supabase.co
-SUPABASE_ANON_KEY=tu-clave-anon-publica
-# Opcional: endpoint HTTPS propio (proxy) que genera figuras con IA. Vacío = solo generador local.
-AI_ENDPOINT=
