@@ -1,4 +1,11 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">PaceFit AI</string>
+    <string name="app_name">PaceFit AI · Beta</string>
+    <plurals name="community_points">
+        <item quantity="one">%d punto</item>
+        <item quantity="other">%d puntos</item>
+    </plurals>
+    <plurals name="community_publications">
+        <item quantity="one">%d publicación</item>
+        <item quantity="other">%d publicaciones</item>
+    </plurals>
 </resources>

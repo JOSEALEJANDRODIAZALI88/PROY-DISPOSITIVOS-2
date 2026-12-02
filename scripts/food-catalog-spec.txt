@@ -1,0 +1,105 @@
+# PF-008. Especificación del catálogo local de alimentos.
+# Formato: fdcId | nombre en español | categoría | FOOD o DRINK | porciones
+# Porciones: "modificador USDA[@cantidad]~etiqueta en español" separadas por ^ . El modificador y la cantidad
+# deben existir EXACTAMENTE en food_portion.csv de USDA SR Legacy; el generador falla si no coinciden.
+# Los gramos de cada porción salen del CSV (gram_weight), nunca de esta lista.
+168878|Arroz blanco cocido|Cereales y tubérculos|FOOD|cup~1 taza
+169704|Arroz integral cocido|Cereales y tubérculos|FOOD|cup~1 taza
+169737|Pasta cocida (sin sal)|Cereales y tubérculos|FOOD|cup spaghetti not packed~1 taza de espagueti
+174924|Pan blanco de molde|Cereales y tubérculos|FOOD|slice, large~1 rebanada grande^oz~1 oz
+172688|Pan integral de molde|Cereales y tubérculos|FOOD|slice~1 rebanada
+172675|Pan francés o vienés|Cereales y tubérculos|FOOD|oz~1 oz
+173905|Avena cocida con agua|Cereales y tubérculos|FOOD|cup~1 taza
+173904|Avena en hojuelas (seca)|Cereales y tubérculos|FOOD|cup@1~1 taza
+168917|Quinua cocida|Cereales y tubérculos|FOOD|cup~1 taza
+168874|Quinua cruda|Cereales y tubérculos|FOOD|cup~1 taza
+170683|Kiwicha (amaranto) cocida|Cereales y tubérculos|FOOD|cup~1 taza
+170438|Papa hervida con cáscara|Cereales y tubérculos|FOOD|cup@0.5~½ taza
+170440|Papa hervida sin cáscara|Cereales y tubérculos|FOOD|medium (2-1/4" to 3-1/4" dia.)~1 papa mediana
+170093|Papa al horno con cáscara|Cereales y tubérculos|FOOD|potato medium~1 papa mediana
+168483|Camote (batata) al horno con cáscara|Cereales y tubérculos|FOOD|cup~1 taza^small~1 pequeño
+169985|Yuca (mandioca) cruda|Cereales y tubérculos|FOOD|cup~1 taza^root~1 raíz
+169130|Plátano amarillo para cocinar, crudo|Cereales y tubérculos|FOOD|plantain~1 plátano
+169999|Choclo (maíz dulce) hervido|Cereales y tubérculos|FOOD|cup cut~1 taza de granos
+175036|Tortilla de maíz|Cereales y tubérculos|FOOD|tortilla~1 tortilla
+168894|Harina de trigo blanca|Cereales y tubérculos|FOOD|cup~1 taza
+173740|Frijol rojo cocido|Legumbres y frutos secos|FOOD|cup~1 taza
+173735|Frijol negro cocido|Legumbres y frutos secos|FOOD|cup~1 taza
+175200|Frijol pinto cocido|Legumbres y frutos secos|FOOD|cup~1 taza
+172421|Lentejas cocidas|Legumbres y frutos secos|FOOD|cup~1 taza
+173757|Garbanzos cocidos|Legumbres y frutos secos|FOOD|cup~1 taza
+173753|Habas cocidas|Legumbres y frutos secos|FOOD|cup~1 taza
+170420|Arvejas cocidas|Legumbres y frutos secos|FOOD|cup~1 taza
+172430|Maní crudo|Legumbres y frutos secos|FOOD|oz~1 oz
+170567|Almendras|Legumbres y frutos secos|FOOD|oz (23 whole kernels)~1 oz (23 almendras)
+170187|Nueces|Legumbres y frutos secos|FOOD|oz (14 halves)~1 oz (14 mitades)
+174266|Mantequilla de maní|Legumbres y frutos secos|FOOD|tbsp@2~2 cucharadas
+174033|Carne molida de res 85 % magra, cocida|Carnes, pescados y huevos|FOOD|patty ( yield from 1/4 lb raw meat )~1 hamburguesa (1/4 lb cruda)^oz@3~3 oz
+168649|Carne de res, nalga magra (bistec), cocida|Carnes, pescados y huevos|FOOD|oz@3~3 oz
+171477|Pechuga de pollo asada sin piel|Carnes, pescados y huevos|FOOD|breast, bone and skin removed@0.5~½ pechuga
+172388|Muslo de pollo asado sin piel|Carnes, pescados y huevos|FOOD|thigh without skin~1 muslo
+168233|Lomo de cerdo magro asado|Carnes, pescados y huevos|FOOD|oz@3~3 oz
+174614|Salchicha de res (frankfurter) caliente|Carnes, pescados y huevos|FOOD|frankfurter~1 salchicha
+173718|Trucha arcoíris de cultivo, cocida|Carnes, pescados y huevos|FOOD|fillet~1 filete^oz@3~3 oz
+173709|Atún claro en agua, escurrido|Carnes, pescados y huevos|FOOD|cup, solid or chunks~1 taza^oz@3~3 oz
+175139|Sardinas en aceite, escurridas con espina|Carnes, pescados y huevos|FOOD|can (3.75 oz)~1 lata (3,75 oz)
+175177|Tilapia cocida|Carnes, pescados y huevos|FOOD|fillet~1 filete
+173424|Huevo entero duro|Carnes, pescados y huevos|FOOD|large~1 grande
+173423|Huevo entero frito|Carnes, pescados y huevos|FOOD|large~1 grande
+171265|Leche entera|Lácteos|DRINK|cup~1 taza
+171267|Leche semidescremada (2 %)|Lácteos|DRINK|cup~1 taza
+170879|Leche chocolatada entera|Lácteos|DRINK|cup~1 taza
+171284|Yogur natural entero|Lácteos|FOOD|container (6 oz)~1 pote (6 oz)
+170886|Yogur natural bajo en grasa|Lácteos|FOOD|container (6 oz)~1 pote (6 oz)
+172223|Queso fresco|Lácteos|FOOD|cup, crumbled~1 taza desmenuzado
+170845|Queso mozzarella de leche entera|Lácteos|FOOD|oz~1 oz
+173414|Queso cheddar|Lácteos|FOOD|slice (1 oz)~1 rebanada (1 oz)
+172179|Requesón cremoso|Lácteos|FOOD|cup, small curd (not packed)~1 taza
+173410|Mantequilla con sal|Lácteos|FOOD|tbsp~1 cucharada
+171688|Manzana con cáscara|Frutas|FOOD|medium (3" dia)~1 mediana^cup slices~1 taza en rodajas
+173944|Banana (guineo)|Frutas|FOOD|medium (7" to 7-7/8" long)~1 mediana
+169097|Naranja|Frutas|FOOD|fruit (2-5/8" dia)~1 unidad
+169105|Mandarina|Frutas|FOOD|medium (2-1/2" dia)~1 mediana
+167762|Frutillas (fresas)|Frutas|FOOD|cup, whole~1 taza^medium (1-1/4" dia)~1 mediana
+174683|Uvas|Frutas|FOOD|cup~1 taza
+169926|Papaya|Frutas|FOOD|cup 1" pieces~1 taza en trozos
+169124|Piña|Frutas|FOOD|slice (3-1/2" dia x 3/4" thick)~1 rodaja
+171706|Palta (aguacate) california|Frutas|FOOD|fruit, without skin and seed~1 unidad sin cáscara ni semilla
+169910|Mango|Frutas|FOOD|cup pieces~1 taza en trozos
+167765|Sandía|Frutas|FOOD|wedge (approx 1/16 of melon)~1 porción (1/16 de sandía)
+169928|Durazno|Frutas|FOOD|medium (2-2/3" dia)~1 mediano
+169118|Pera|Frutas|FOOD|medium~1 mediana
+168153|Kiwi|Frutas|FOOD|fruit (2" dia)~1 unidad
+170457|Tomate|Verduras|FOOD|medium whole (2-3/5" dia)~1 mediano
+170000|Cebolla|Verduras|FOOD|medium (2-1/2" dia)~1 mediana
+170393|Zanahoria cruda|Verduras|FOOD|medium~1 mediana
+169247|Lechuga romana|Verduras|FOOD|cup shredded~1 taza picada
+168409|Pepino con cáscara|Verduras|FOOD|cucumber (8-1/4")~1 pepino
+169967|Brócoli hervido|Verduras|FOOD|cup, chopped@0.5~½ taza picado
+168462|Espinaca cruda|Verduras|FOOD|cup~1 taza
+169975|Repollo crudo|Verduras|FOOD|cup, chopped~1 taza picado
+170108|Pimiento rojo crudo|Verduras|FOOD|medium (approx 2-3/4" long, 2-1/2 dia.)~1 mediano
+170490|Zapallo (calabaza de invierno) al horno|Verduras|FOOD|cup, cubes~1 taza en cubos
+169291|Zapallito italiano (zucchini) crudo|Verduras|FOOD|medium~1 mediano
+169145|Remolacha (betarraga) cruda|Verduras|FOOD|beet (2" dia)~1 unidad
+169986|Coliflor cruda|Verduras|FOOD|cup chopped (1/2" pieces)~1 taza picada
+169230|Ajo crudo|Verduras|FOOD|clove~1 diente
+169251|Champiñón blanco crudo|Verduras|FOOD|cup, pieces or slices~1 taza
+171413|Aceite de oliva|Grasas, azúcares y preparados|FOOD|tablespoon~1 cucharada
+171411|Aceite de soya|Grasas, azúcares y preparados|FOOD|tbsp~1 cucharada
+169655|Azúcar blanca|Grasas, azúcares y preparados|FOOD|tsp~1 cucharadita
+169640|Miel|Grasas, azúcares y preparados|FOOD|tbsp~1 cucharada
+170273|Chocolate negro 70–85 % cacao|Grasas, azúcares y preparados|FOOD|oz~1 oz
+172746|Galletas saladas (saltines)|Grasas, azúcares y preparados|FOOD|crackers@5~5 galletas
+172725|Galletas de avena|Grasas, azúcares y preparados|FOOD|large~1 grande
+172909|Sopa de pollo con fideos, enlatada, preparada con agua|Grasas, azúcares y preparados|FOOD|serving 1 cup~1 taza
+173647|Agua potable (de grifo)|Bebidas|DRINK|serving 8 fl oz~1 vaso (8 fl oz)
+174852|Gaseosa tipo cola|Bebidas|DRINK|can or bottle (12 fl oz)~1 lata (12 fl oz)
+171890|Café negro preparado|Bebidas|DRINK|cup (8 fl oz)~1 taza (8 fl oz)
+173227|Té negro preparado|Bebidas|DRINK|cup (8 fl oz)~1 taza (8 fl oz)
+168746|Cerveza regular|Bebidas|DRINK|can~1 lata (12 fl oz)
+169098|Jugo de naranja natural|Bebidas|DRINK|cup~1 vaso
+173933|Jugo de manzana sin azúcar añadida|Bebidas|DRINK|cup~1 vaso
+172446|Bebida de soya (original)|Bebidas|DRINK|cup~1 vaso
+171935|Bebida energética (Monster)|Bebidas|DRINK|serving~1 porción
+173236|Refresco de naranja en polvo, preparado con agua|Bebidas|DRINK|fl oz@6~1 vaso (6 fl oz)

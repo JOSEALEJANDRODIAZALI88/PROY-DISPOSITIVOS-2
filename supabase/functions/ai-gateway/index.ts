@@ -1,130 +1,78 @@
-// PaceFit AI — Edge Function: ai-gateway (PF-012)
-// Deploy: supabase functions deploy ai-gateway
-// Secrets: set GEMINI_API_KEY (or other model key) via supabase secrets set
-// Never expose the model key to the client.
+import { endpoint, authenticate, json, ApiError } from "../_shared/http.ts";
+import { stripJpeg } from "../_shared/jpeg.ts";
+import { classifyPhoto, moderateText, failureMessages, GeminiFailure } from "../_shared/gemini.ts";
+import { TASKS, TaskInputError, URGENT_TEXT, isUrgent, validateTask, runAdvisor, runExplain, runDraw,
+  runIcebreakers } from "../_shared/ai_tasks.ts";
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// Contrato: { task, payload } -> { ok: true, data } | { ok: false, error, code? }. Seis tareas:
+// advisor, explain, photo, moderate, draw, icebreakers. Orden: JWT -> validación estricta por tarea ->
+// reglas de seguridad sin IA -> clave del modelo -> reserva atómica de cuota (40/h) -> una sola llamada al modelo.
+Deno.serve(endpoint(async req => {
+  const { admin, user } = await authenticate(req);
+  if (Number(req.headers.get("content-length") ?? 0) > 2900000) throw new ApiError(413, "Contenido demasiado grande");
+  const body = await req.json().catch(() => null) as { task?: unknown; payload?: unknown } | null;
+  if (!body || typeof body !== "object" || Object.keys(body).some(k => !["task", "payload"].includes(k)))
+    throw new ApiError(400, "Contrato no válido: { task, payload }", "INVALID_CONTRACT");
+  const { task, payload } = body;
+  if (typeof task !== "string" || !(TASKS as readonly string[]).includes(task))
+    throw new ApiError(400, "Tarea de IA no permitida", "TASK_NOT_ALLOWED");
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
-
-const RATE_LIMIT = 40; // per user per hour
-
-serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+  let run: (key: string, model: string) => Promise<unknown>;
+  if (task === "photo") {
+    const p = payload as { kind?: string; jpegBase64?: unknown } | null;
+    if (!p || !["PLOGGING", "REPORT"].includes(String(p.kind)) ||
+        typeof p.jpegBase64 !== "string" || p.jpegBase64.length > 2800000 ||
+        Object.keys(p).some(k => !["kind", "jpegBase64"].includes(k)))
+      throw new ApiError(400, "Solo clasificación de fotos; no envíes identidad, ubicación ni salud");
+    let bytes: Uint8Array;
+    try { bytes = stripJpeg(Uint8Array.from(atob(p.jpegBase64), c => c.charCodeAt(0))); }
+    catch { throw new ApiError(400, "JPEG no válido"); }
+    let base64 = "";
+    for (let i = 0; i < bytes.length; i += 8192) base64 += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    const kind = String(p.kind);
+    run = (key, model) => classifyPhoto(key, model, kind, btoa(base64));
+  } else if (task === "moderate") {
+    const p = payload as { text?: unknown } | null;
+    if (!p || typeof p.text !== "string" || p.text.trim().length < 1 ||
+        p.text.length > 500 || Object.keys(p).some(k => k !== "text"))
+      throw new ApiError(400, "Solo se modera texto de chat de 1 a 500 caracteres");
+    const text = p.text;
+    run = (key, model) => moderateText(key, model, text);
+  } else {
+    let value;
+    try { value = validateTask(task, payload); }
+    catch (error) {
+      if (error instanceof TaskInputError) throw new ApiError(400, error.message, error.code);
+      throw error;
+    }
+    if (task === "advisor") {
+      const advisor = value as Parameters<typeof runAdvisor>[2];
+      // Síntomas graves: recomendación inmediata, sin IA, sin clave y sin gastar cuota.
+      if (isUrgent(advisor.question))
+        return json({ ok: true, data: { answer: URGENT_TEXT, tips: [], urgent: true, source: "RULES" } });
+      run = (key, model) => runAdvisor(key, model, advisor);
+    } else if (task === "explain") {
+      const explain = value as Parameters<typeof runExplain>[2];
+      run = (key, model) => runExplain(key, model, explain);
+    } else if (task === "draw") {
+      const draw = value as Parameters<typeof runDraw>[2];
+      run = (key, model) => runDraw(key, model, draw);
+    } else {
+      const ice = value as Parameters<typeof runIcebreakers>[2];
+      run = (key, model) => runIcebreakers(key, model, ice);
+    }
   }
 
+  const key = Deno.env.get("GEMINI_API_KEY"), model = Deno.env.get("GEMINI_MODEL");
+  if (!key || !model) throw new ApiError(503, failureMessages.GEMINI_NOT_CONFIGURED, "GEMINI_NOT_CONFIGURED");
+  const quota = await admin.rpc("reserve_ai_call", { p_user: user.id, p_task: task });
+  if (quota.error) throw new ApiError(503, failureMessages.AI_QUOTA_UNAVAILABLE, "AI_QUOTA_UNAVAILABLE");
+  if (!quota.data) throw new ApiError(429, failureMessages.AI_USER_QUOTA_EXHAUSTED, "AI_USER_QUOTA_EXHAUSTED");
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return json({ ok: false, error: "Missing Authorization" }, 401);
-    }
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-    const modelKey = Deno.env.get("GEMINI_API_KEY") ?? "";
-
-    const userClient = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const admin = createClient(supabaseUrl, serviceKey);
-
-    const { data: { user }, error: userErr } = await userClient.auth.getUser();
-    if (userErr || !user) {
-      return json({ ok: false, error: "Invalid or expired session" }, 401);
-    }
-
-    // Atomic rate limit via RPC or upsert
-    const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    const { count } = await admin
-      .from("ai_usage")
-      .select("*", { count: "exact", head: true })
-      .eq("user_id", user.id)
-      .gte("created_at", hourAgo);
-
-    if ((count ?? 0) >= RATE_LIMIT) {
-      return json({ ok: false, error: "Rate limit exceeded (40/hour)" }, 429);
-    }
-
-    const body = await req.json();
-    const task = body?.task as string;
-    const payload = body?.payload ?? {};
-
-    const allowed = ["advisor", "explain", "photo", "moderate", "draw", "icebreakers"];
-    if (!allowed.includes(task)) {
-      return json({ ok: false, error: `Unknown task: ${task}` }, 400);
-    }
-
-    // Record usage first (best-effort atomicity)
-    await admin.from("ai_usage").insert({
-      user_id: user.id,
-      task,
-      created_at: new Date().toISOString(),
-    });
-
-    // Validate payload per task (minimal)
-    if (task === "advisor" && typeof payload.message !== "string") {
-      return json({ ok: false, error: "advisor requires payload.message" }, 400);
-    }
-
-    // If no model key, return controlled demo-style error
-    if (!modelKey) {
-      return json({
-        ok: true,
-        data: {
-          reply: "[SERVER] Model key not configured. Configure GEMINI_API_KEY secret.",
-          demo: true,
-        },
-      });
-    }
-
-    // Build prompt without PII
-    const system =
-      "Eres PaceFit Coach. Orientas sobre esfuerzo, hidratación y nutrición en altura. " +
-      "No diagnosticas ni das dosis. Si hay síntomas graves, recomienda atención médica inmediata.";
-
-    const userMsg =
-      task === "advisor"
-        ? String(payload.message)
-        : JSON.stringify(payload).slice(0, 2000);
-
-    // Example call to Gemini (adjust model as needed)
-    const geminiUrl =
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${modelKey}`;
-    const geminiRes = await fetch(geminiUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
-          { role: "user", parts: [{ text: `${system}\n\nUsuario: ${userMsg}` }] },
-        ],
-      }),
-    });
-
-    if (!geminiRes.ok) {
-      const errText = await geminiRes.text();
-      return json({ ok: false, error: `Model error: ${geminiRes.status}` }, 502);
-    }
-
-    const geminiJson = await geminiRes.json();
-    const reply =
-      geminiJson?.candidates?.[0]?.content?.parts?.[0]?.text ??
-      "Sin respuesta del modelo";
-
-    return json({ ok: true, data: { reply, task } });
-  } catch (e) {
-    return json({ ok: false, error: String(e) }, 500);
+    return json({ ok: true, data: await run(key, model) });
+  } catch (error) {
+    if (!(error instanceof GeminiFailure)) throw error;
+    console.warn(JSON.stringify(error.diagnostic)); // Fixed identifiers only; never image/text/key/JWT.
+    throw new ApiError(error.status, error.message, error.code);
   }
-});
-
-function json(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
+}));
