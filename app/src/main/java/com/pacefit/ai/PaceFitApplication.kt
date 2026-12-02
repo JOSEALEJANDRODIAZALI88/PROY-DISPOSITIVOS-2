@@ -8,6 +8,8 @@ import com.pacefit.ai.data.RoomHealthRepository
 import com.pacefit.ai.data.LocalRepository
 import com.pacefit.ai.data.PrivatePhotoStore
 import com.pacefit.ai.data.ActivityRepository
+import com.pacefit.ai.data.AdvisorRepository
+import com.pacefit.ai.data.FoodRepository
 import com.pacefit.ai.data.HeartRateRepository
 import com.pacefit.ai.data.PlannedRouteRepository
 import com.pacefit.ai.data.RemoteRepository
@@ -26,6 +28,7 @@ open class PaceFitApplication : Application() {
                 HealthDatabase.MIGRATION_5_6,
                 HealthDatabase.MIGRATION_6_7,
                 HealthDatabase.MIGRATION_7_8,
+                HealthDatabase.MIGRATION_8_9,
             )
             .build()
     }
@@ -36,6 +39,8 @@ open class PaceFitApplication : Application() {
         LocalRepository(database, PrivatePhotoStore(this, dataRoot), getDatabasePath(databaseName))
     }
     val activityRepository by lazy { ActivityRepository(database, localRepository) }
+    val foodRepository by lazy { FoodRepository(database, localRepository) }
+    val advisorRepository by lazy { AdvisorRepository(database, localRepository, remoteRepository::advise) }
     val heartRateRepository by lazy { HeartRateRepository(database, localRepository) }
     val plannedRouteRepository by lazy { PlannedRouteRepository(database, localRepository) }
     val remoteRepository by lazy { RemoteRepository(this, database, localRepository) }

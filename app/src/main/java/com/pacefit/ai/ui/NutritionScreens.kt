@@ -250,6 +250,8 @@ private fun MealEditor(
                     isError = amount.isNotBlank() && grams == null,
                     supportingText = { if (amount.isNotBlank() && grams == null) Text("Entre 0,1 y 5000 g") })
                 Choices(MealType.entries, MealType.parse(type), { it.label }, { type = it.name })
+                if (selected == null) Text("1) Toca un alimento de la lista.", style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted)
+                else if (grams == null) Text("2) Elige una porción o escribe los gramos para poder guardar.", style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted)
                 if (preview != null && selected != null) {
                     Text("Calculado a partir de ${gramsText(grams!!)} g: ${decimal(preview.kcal)} kcal · " +
                         "proteínas ${decimal(preview.protein)} g · grasas ${decimal(preview.fat)} g · " +
