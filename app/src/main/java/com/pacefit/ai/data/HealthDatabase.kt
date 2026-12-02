@@ -95,6 +95,36 @@ interface HeartRateDao {
     suspend fun deleteAll()
 }
 
+@Entity(tableName = "planned_routes")
+data class PlannedRouteEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val shapeName: String,
+    val closed: Boolean,
+    val pointsJson: String,
+    val targetKm: Double,
+    val rotationDeg: Double,
+    val offsetEastM: Double,
+    val offsetNorthM: Double,
+    val repetitions: Int,
+    val createdAt: Long,
+)
+
+@Dao
+interface PlannedRouteDao {
+    @Query("SELECT * FROM planned_routes ORDER BY createdAt DESC")
+    fun observeAll(): Flow<List<PlannedRouteEntity>>
+
+    @Insert
+    suspend fun add(route: PlannedRouteEntity): Long
+
+    @Query("DELETE FROM planned_routes WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("DELETE FROM planned_routes")
+    suspend fun deleteAll()
+}
+
 @Entity(tableName = "water_logs")
 data class WaterLogEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -152,8 +182,9 @@ interface SocialProfileDao {
         UrbanReportEntity::class, LocalSettingsEntity::class, ActivitySessionEntity::class,
         RoutePointEntity::class, SessionSegmentEntity::class, PublicationEntity::class,
         PendingZoneMeterEntity::class, SocialProfileEntity::class, PhotoAiPreference::class,
-        PaceParameterEntity::class, WaterLogEntity::class, HeartRateSampleEntity::class],
-    version = 7,
+        PaceParameterEntity::class, WaterLogEntity::class, HeartRateSampleEntity::class,
+        PlannedRouteEntity::class],
+    version = 8,
     exportSchema = true,
 )
 abstract class HealthDatabase : RoomDatabase() {
@@ -164,8 +195,14 @@ abstract class HealthDatabase : RoomDatabase() {
     abstract fun socialProfileDao(): SocialProfileDao
     abstract fun modulesDao(): PaceFitModulesDao
     abstract fun heartRateDao(): HeartRateDao
+    abstract fun plannedRouteDao(): PlannedRouteDao
 
     companion object {
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `planned_routes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `shapeName` TEXT NOT NULL, `closed` INTEGER NOT NULL, `pointsJson` TEXT NOT NULL, `targetKm` REAL NOT NULL, `rotationDeg` REAL NOT NULL, `offsetEastM` REAL NOT NULL, `offsetNorthM` REAL NOT NULL, `repetitions` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)")
+            }
+        }
         val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS `heart_rate_samples` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sessionId` TEXT, `bpm` INTEGER NOT NULL, `source` TEXT NOT NULL, `quality` TEXT NOT NULL, `note` TEXT, `measuredAt` INTEGER NOT NULL)")

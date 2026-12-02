@@ -89,7 +89,7 @@ private fun PaceFloatingNavigation(route: String, enabled: Boolean, navigate: (S
 @Composable
 fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: ActivityViewModel, cloud: CloudViewModel,
     location: MapLocationViewModel, zones: ZoneViewModel, social: SocialViewModel, heart: HeartRateViewModel,
-    report: ReportViewModel) {
+    report: ReportViewModel, routeModel: RouteViewModel) {
     val health by profile.state.collectAsStateWithLifecycle()
     val storage by local.state.collectAsStateWithLifecycle()
     val remote by cloud.state.collectAsStateWithLifecycle()
@@ -172,6 +172,7 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                     route == "zones" -> "Zonas y ranking"
                     route == "heart" -> "Pulso y banda"
                     route == "report" -> "Informe PDF"
+                    route == "routes" -> "Dibujo GPS"
                     route == "activity/history" -> "Mis actividades"
                     route == "city/local" -> "Mis registros"
                     route == "integrante3" -> "Integrante 3"
@@ -212,7 +213,7 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                     val photo = own?.socialProfile?.photoName?.let(cloud::profilePhotoFile) ?: own?.avatarUrl
                     Dashboard(storage, sessions, own?.publicName, photo, { nav.navigate("activity") },
                         { nav.navigate("zones") }, { nav.navigate("heart") }, { nav.navigate("report") },
-                        { nav.navigate("integrante3") })
+                        { nav.navigate("routes") }, { nav.navigate("integrante3") })
                 }
                 composable("activity") { ActivityScreen(activity, local, location, requestGps,
                     { nav.navigate("activity/$it") }, { nav.navigate("activity/history") }) }
@@ -224,6 +225,7 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                     val own = remote.takeIf { account != null && it.profileOwnerId == account?.userId }
                     ReportScreen(report, own?.publicName)
                 }
+                composable("routes") { RouteScreen(routeModel, location, { requestGps("MAP") }) }
                 composable("social") { SocialScreen(social, location, { requestGps("MAP") }, { nav.navigate("account") }) }
                 composable("city") {
                     CityHub(local, cloud, { newCity(it) }, { nav.navigate("city/local") }, location, { requestGps("MAP") })
@@ -269,6 +271,7 @@ private fun Dashboard(
     zones: () -> Unit,
     heart: () -> Unit,
     report: () -> Unit,
+    routes: () -> Unit,
     openIntegrante3: () -> Unit,
 ) {
     Page("Tu resumen") {
@@ -307,6 +310,7 @@ private fun Dashboard(
         SectionTitle("Tu pulso")
         MenuCard(Icons.Default.Favorite, "Pulso y banda", "Conecta una banda BLE o registra una medición manual", heart)
         MenuCard(Icons.Default.Description, "Informe PDF", "Resumen local de actividades y pulso para compartir", report)
+        MenuCard(Icons.Default.Route, "Dibujo GPS", "Crea recorridos con forma de corazón, gato o casa", routes)
         SectionTitle("Compite esta semana")
         MenuCard(Icons.Default.EmojiEvents, "Zonas y ranking", "Acumula metros por celda caminando o corriendo", zones)
         Image(painterResource(R.drawable.pacefit_route_art), contentDescription = null,

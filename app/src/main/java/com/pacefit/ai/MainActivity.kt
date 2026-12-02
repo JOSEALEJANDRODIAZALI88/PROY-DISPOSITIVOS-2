@@ -15,6 +15,7 @@ import com.pacefit.ai.ui.MapLocationViewModel
 import com.pacefit.ai.ui.PaceFitRoot
 import com.pacefit.ai.ui.ProfileViewModel
 import com.pacefit.ai.ui.ReportViewModel
+import com.pacefit.ai.ui.RouteViewModel
 import com.pacefit.ai.ui.ZoneViewModel
 import com.pacefit.ai.ui.SocialViewModel
 
@@ -38,7 +39,8 @@ class MainActivity : ComponentActivity() {
             val social: SocialViewModel = viewModel()
             val heart: HeartRateViewModel = viewModel()
             val report: ReportViewModel = viewModel()
-            PaceFitRoot(profile, local, activity, cloud, location, zones, social, heart, report)
+            val route: RouteViewModel = viewModel()
+            PaceFitRoot(profile, local, activity, cloud, location, zones, social, heart, report, route)
         }
     }
 }
