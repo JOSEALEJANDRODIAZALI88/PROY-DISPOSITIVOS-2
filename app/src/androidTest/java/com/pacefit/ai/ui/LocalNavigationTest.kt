@@ -299,9 +299,12 @@ class LocalNavigationTest {
             val location = models[MapLocationViewModel::class.java]
             val zones = models[ZoneViewModel::class.java]
             val social = models[SocialViewModel::class.java]
+            val heart = models[HeartRateViewModel::class.java]
+            val report = models[ReportViewModel::class.java]
+            val route = models[RouteViewModel::class.java]
             compose.activity.setContent {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
-                    PaceFitRoot(profile, local, activity, cloud, location, zones, social)
+                    PaceFitRoot(profile, local, activity, cloud, location, zones, social, heart, report, route)
                 }
             }
         }
