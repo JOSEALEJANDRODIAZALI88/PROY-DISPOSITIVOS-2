@@ -7,9 +7,13 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.pacefit.ai.domain.HealthProfile
 import com.pacefit.ai.domain.ProfileSex
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
 @Entity(tableName = "health_profile")
@@ -34,9 +38,76 @@ interface HealthProfileDao {
     suspend fun delete()
 }
 
-@Database(entities = [HealthProfileEntity::class], version = 1, exportSchema = true)
+/** Public identity is deliberately separate from the private singleton health profile. */
+@Entity(tableName = "social_profile")
+data class SocialProfileEntity(
+    @PrimaryKey val id: Int = 1,
+    val userId: String,
+    val photoName: String?,
+    val isPublic: Boolean,
+)
+
+@Dao
+interface SocialProfileDao {
+    @Query("SELECT * FROM social_profile WHERE id = 1")
+    fun observe(): Flow<SocialProfileEntity?>
+
+    @Query("SELECT * FROM social_profile WHERE id = 1")
+    suspend fun get(): SocialProfileEntity?
+
+    @Upsert
+    suspend fun save(profile: SocialProfileEntity)
+
+    @Query("DELETE FROM social_profile")
+    suspend fun delete()
+}
+
+@Database(
+    entities = [HealthProfileEntity::class, TransportSegmentEntity::class, PloggingEntity::class,
+        UrbanReportEntity::class, LocalSettingsEntity::class, ActivitySessionEntity::class,
+        RoutePointEntity::class, SessionSegmentEntity::class, PublicationEntity::class,
+        SocialProfileEntity::class, PhotoAiPreference::class],
+    version = 5,
+    exportSchema = true,
+)
 abstract class HealthDatabase : RoomDatabase() {
     abstract fun profileDao(): HealthProfileDao
+    abstract fun localDao(): LocalDao
+    abstract fun activityDao(): ActivityDao
+    abstract fun publicationDao(): PublicationDao
+    abstract fun socialProfileDao(): SocialProfileDao
+
+    companion object {
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `local_settings` ADD COLUMN `citySetupSeen` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `photo_ai_preferences` (`userId` TEXT NOT NULL, `enabled` INTEGER NOT NULL, PRIMARY KEY(`userId`))")
+            }
+        }
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `social_profile` (`id` INTEGER NOT NULL, `userId` TEXT NOT NULL, `photoName` TEXT, `isPublic` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+            }
+        }
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS activity_sessions (id TEXT NOT NULL PRIMARY KEY, startedAt INTEGER NOT NULL, endedAt INTEGER, state TEXT NOT NULL, durationMillis INTEGER NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS route_points (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, sessionId TEXT NOT NULL, timeMillis INTEGER NOT NULL, latitude REAL NOT NULL, longitude REAL NOT NULL, accuracy REAL NOT NULL, speedKmh REAL NOT NULL, altitudeMeters REAL, pressureHpa REAL, FOREIGN KEY(sessionId) REFERENCES activity_sessions(id) ON DELETE CASCADE)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_route_points_sessionId ON route_points(sessionId)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS session_segments (segmentId TEXT NOT NULL PRIMARY KEY, sessionId TEXT NOT NULL, FOREIGN KEY(sessionId) REFERENCES activity_sessions(id) ON DELETE CASCADE, FOREIGN KEY(segmentId) REFERENCES transport_segments(id) ON DELETE CASCADE)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_session_segments_sessionId ON session_segments(sessionId)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS city_publications (localId TEXT NOT NULL PRIMARY KEY, ownerId TEXT NOT NULL, remoteId TEXT NOT NULL, kind TEXT NOT NULL)")
+            }
+        }
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS transport_segments (id TEXT NOT NULL PRIMARY KEY, startedAt INTEGER NOT NULL, endedAt INTEGER NOT NULL, distanceMeters REAL NOT NULL, averageSpeedKmh REAL NOT NULL, steps INTEGER, activity TEXT NOT NULL, classification TEXT NOT NULL, includedInMetrics INTEGER NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS plogging_entries (id TEXT NOT NULL PRIMARY KEY, quantity TEXT NOT NULL, points INTEGER NOT NULL, latitude REAL NOT NULL, longitude REAL NOT NULL, photoName TEXT NOT NULL, createdAt INTEGER NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS urban_reports (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL, description TEXT NOT NULL, latitude REAL NOT NULL, longitude REAL NOT NULL, photoName TEXT NOT NULL, resolved INTEGER NOT NULL, createdAt INTEGER NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS local_settings (id INTEGER NOT NULL PRIMARY KEY, detectionWindowSeconds INTEGER NOT NULL)")
+            }
+        }
+    }
 }
 
 interface HealthRepository {
@@ -45,26 +116,41 @@ interface HealthRepository {
     suspend fun delete()
 }
 
-class RoomHealthRepository(private val dao: HealthProfileDao) : HealthRepository {
-    override fun observe(): Flow<HealthProfile?> = dao.observe().map { row ->
-        row?.let {
-            HealthProfile(
-                it.weightKg, it.heightCm, it.age,
-                ProfileSex.entries.firstOrNull { sex -> sex.name == it.sex } ?: ProfileSex.UNSPECIFIED,
-                it.updatedAt,
-            )
-        }
+class RoomHealthRepository(
+    private val dao: HealthProfileDao,
+    private val localStorage: LocalRepository? = null,
+    private val awaitReady: suspend () -> Unit = {},
+) : HealthRepository {
+    override fun observe(): Flow<HealthProfile?> = flow {
+        awaitReady()
+        localStorage?.initialize()
+        emitAll(dao.observe().map { row ->
+            row?.let {
+                HealthProfile(
+                    it.weightKg, it.heightCm, it.age,
+                    ProfileSex.entries.firstOrNull { sex -> sex.name == it.sex } ?: ProfileSex.UNSPECIFIED,
+                    it.updatedAt,
+                )
+            }
+        })
     }
 
-    override suspend fun save(profile: HealthProfile) = dao.save(
-        HealthProfileEntity(
-            weightKg = profile.weightKg,
-            heightCm = profile.heightCm,
-            age = profile.age,
-            sex = profile.sex.name,
-            updatedAt = profile.updatedAt,
+    override suspend fun save(profile: HealthProfile) = access {
+        dao.save(
+            HealthProfileEntity(
+                weightKg = profile.weightKg,
+                heightCm = profile.heightCm,
+                age = profile.age,
+                sex = profile.sex.name,
+                updatedAt = profile.updatedAt,
+            )
         )
-    )
+    }
 
-    override suspend fun delete() = dao.delete()
+    override suspend fun delete() = access { dao.delete() }
+
+    private suspend fun <T> access(block: suspend () -> T): T {
+        awaitReady()
+        return if (localStorage != null) localStorage.access(block) else block()
+    }
 }
