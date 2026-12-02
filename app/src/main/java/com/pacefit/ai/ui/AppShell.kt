@@ -260,7 +260,7 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                     profile::resetAfterLocalErase) }
                 composable("integrante3") {
                     profile.modulesDao?.let { dao ->
-                        Integrante3Screen(dao, health.profile, PaddingValues())
+                        Integrante3Screen(dao, health.profile, PaddingValues()) { nav.navigate("social") }
                     }
                 }
             }
