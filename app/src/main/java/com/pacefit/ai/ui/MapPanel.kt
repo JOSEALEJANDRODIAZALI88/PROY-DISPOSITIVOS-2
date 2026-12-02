@@ -3,6 +3,7 @@ package com.pacefit.ai.ui
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.ColorMatrixColorFilter
+import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.content.Context
 import android.net.ConnectivityManager
@@ -118,10 +119,11 @@ private fun MapKeyDot(color: ComposeColor) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MapLegend(hasRoute: Boolean, hasPins: Boolean, selecting: Boolean) {
+private fun MapLegend(hasRoute: Boolean, hasPlanned: Boolean, hasPins: Boolean, selecting: Boolean) {
     val keys = buildList {
         if (hasRoute) addAll(listOf(PaceColors.Red to "A pie", PaceColors.Warning to "Vehículo",
             PaceColors.Muted to "Sin clasificar"))
+        if (hasPlanned) add(ComposeColor(0xFF00E5FF) to "Ruta planificada")
         if (hasPins) add(PaceColors.Red to if (selecting) "Lugar del registro" else "Publicaciones")
     }
     if (keys.isEmpty()) return
@@ -153,7 +155,8 @@ private class MapCamera(initialCenter: GeoPoint?, initialZoom: Double) {
 
 @Composable
 fun MapPanel(modifier: Modifier = Modifier,
-    points: List<RoutePointEntity> = emptyList(), segments: List<TransportSegmentEntity> = emptyList(),
+    points: List<RoutePointEntity> = emptyList(), plannedPoints: List<RoutePointEntity> = emptyList(),
+    segments: List<TransportSegmentEntity> = emptyList(),
     pins: List<MapPin> = emptyList(), zones: List<MapZone> = emptyList(), onPin: (String) -> Unit = {},
     location: MapLocationState? = null, onLocate: (() -> Unit)? = null,
     onSelect: ((Coordinates) -> Unit)? = null, mapHeight: Dp = 300.dp, title: String = "Mapa",
@@ -172,7 +175,7 @@ fun MapPanel(modifier: Modifier = Modifier,
         }
     }
     val viewport: @Composable (Modifier, Boolean, () -> Unit) -> Unit = { size, full, close ->
-        MapViewport(size, points, segments, pins, zones, { id ->
+        MapViewport(size, points, plannedPoints, segments, pins, zones, { id ->
             if (full) close()
             onPin(id)
         }, location, locate, onSelect?.let { select ->
@@ -183,7 +186,7 @@ fun MapPanel(modifier: Modifier = Modifier,
         }, camera, onExpand = if (full) null else ({ camera.capture(); expanded = true }))
     }
     val extras: @Composable () -> Unit = {
-        MapLegend(points.size > 1, pins.isNotEmpty(), onSelect != null)
+        MapLegend(points.size > 1, plannedPoints.size > 1, pins.isNotEmpty(), onSelect != null)
         if (!online) Text("Sin conexión: puede que algunas calles no carguen. El GPS sigue disponible.",
             style = MaterialTheme.typography.bodySmall, color = PaceColors.Muted)
     }
@@ -214,9 +217,10 @@ fun MapPanel(modifier: Modifier = Modifier,
 }
 
 @Composable
-private fun MapViewport(modifier: Modifier, points: List<RoutePointEntity>, segments: List<TransportSegmentEntity>,
-    pins: List<MapPin>, zones: List<MapZone>, onPin: (String) -> Unit, location: MapLocationState?, onLocate: (() -> Unit)?,
-    onSelect: ((Coordinates) -> Unit)?, camera: MapCamera, onExpand: (() -> Unit)?) {
+private fun MapViewport(modifier: Modifier, points: List<RoutePointEntity>, plannedPoints: List<RoutePointEntity>,
+    segments: List<TransportSegmentEntity>, pins: List<MapPin>, zones: List<MapZone>, onPin: (String) -> Unit,
+    location: MapLocationState?, onLocate: (() -> Unit)?, onSelect: ((Coordinates) -> Unit)?, camera: MapCamera,
+    onExpand: (() -> Unit)?) {
     val context = LocalContext.current
     val link = LocalUriHandler.current
     val density = LocalDensity.current
@@ -248,8 +252,10 @@ private fun MapViewport(modifier: Modifier, points: List<RoutePointEntity>, segm
             controller.setCenter(camera.center)
         }
     }
-    val positions = remember(points, pins, zones) {
-        points.map { GeoPoint(it.latitude, it.longitude) } + pins.map { GeoPoint(it.latitude, it.longitude) } +
+    val positions = remember(points, plannedPoints, pins, zones) {
+        points.map { GeoPoint(it.latitude, it.longitude) } +
+            plannedPoints.map { GeoPoint(it.latitude, it.longitude) } +
+            pins.map { GeoPoint(it.latitude, it.longitude) } +
             zones.map { GeoPoint((it.south + it.north) / 2, (it.west + it.east) / 2) }
     }
     fun fit() {
@@ -300,6 +306,15 @@ private fun MapViewport(modifier: Modifier, points: List<RoutePointEntity>, segm
             }
         }
     }
+    val plannedLine = remember(plannedPoints, routeStroke) {
+        if (plannedPoints.size < 2) null else Polyline().apply {
+            setPoints(plannedPoints.map { GeoPoint(it.latitude, it.longitude) })
+            outlinePaint.color = Color.rgb(0, 229, 255)
+            outlinePaint.strokeWidth = routeStroke
+            outlinePaint.strokeCap = Paint.Cap.ROUND
+            outlinePaint.pathEffect = DashPathEffect(floatArrayOf(routeStroke * 3, routeStroke * 2), 0f)
+        }
+    }
     val contour = RoundedCornerShape(22.dp)
     BoxWithConstraints(modifier.clip(contour).clipToBounds().border(1.dp, PaceColors.Outline, contour).testTag("map-panel")) {
         AndroidView(factory = { map }, modifier = Modifier.fillMaxSize(), update = {
@@ -332,6 +347,7 @@ private fun MapViewport(modifier: Modifier, points: List<RoutePointEntity>, segm
                     outlinePaint.strokeWidth = 4f
                 })
             }
+            plannedLine?.let { line -> it.overlays.add(line) }
             it.overlays.addAll(route)
             val routeEnds = if (points.isEmpty()) emptyList() else listOf(
                 MapPin("start", points.first().latitude, points.first().longitude, "Inicio del recorrido"),
