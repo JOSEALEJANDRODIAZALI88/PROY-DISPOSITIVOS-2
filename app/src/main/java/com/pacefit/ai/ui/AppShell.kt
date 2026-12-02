@@ -87,7 +87,7 @@ private fun PaceFloatingNavigation(route: String, enabled: Boolean, navigate: (S
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: ActivityViewModel, cloud: CloudViewModel,
-    location: MapLocationViewModel) {
+                location: MapLocationViewModel) {
     val health by profile.state.collectAsStateWithLifecycle()
     val storage by local.state.collectAsStateWithLifecycle()
     val remote by cloud.state.collectAsStateWithLifecycle()
@@ -123,7 +123,7 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                 if (action !in listOf("CITY", "MAP") && Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
             }
             if (action == "MAP" && (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-                context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED)) {
+                        context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED)) {
                 location.refresh()
             } else if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED &&
                 permissions.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) {
@@ -169,6 +169,7 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                     route == "erase" -> "Borrar datos del teléfono"
                     route == "activity/history" -> "Mis actividades"
                     route == "city/local" -> "Mis registros"
+                    route == "integrante3" -> "Integrante 3"
                     route.startsWith("city/new") -> "Nuevo registro"
                     route.startsWith("city/shared") -> "Publicación"
                     else -> "Detalle de actividad"
@@ -176,10 +177,10 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                     maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     navigationIcon = { if (!main) IconButton({ nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") } },
                     actions = { if (route == "profile") IconButton({ nav.navigate("settings") }, enabled = ready) { Icon(Icons.Outlined.Settings, "Ajustes") } },
-                     colors = TopAppBarDefaults.topAppBarColors(
-                         containerColor = Color.Transparent,
-                         navigationIconContentColor = PaceColors.OnBackground,
-                         actionIconContentColor = PaceColors.OnBackground))
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        navigationIconContentColor = PaceColors.OnBackground,
+                        actionIconContentColor = PaceColors.OnBackground))
             },
             bottomBar = {
                 if (main) PaceFloatingNavigation(route, ready) { destination ->
@@ -204,7 +205,7 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                 composable("home") {
                     val own = remote.takeIf { account != null && it.profileOwnerId == account?.userId }
                     val photo = own?.socialProfile?.photoName?.let(cloud::profilePhotoFile) ?: own?.avatarUrl
-                    Dashboard(storage, sessions, own?.publicName, photo) { nav.navigate("activity") }
+                    Dashboard(storage, sessions, own?.publicName, photo, { nav.navigate("activity") }, { nav.navigate("integrante3") })
                 }
                 composable("activity") { ActivityScreen(activity, local, location, requestGps,
                     { nav.navigate("activity/$it") }, { nav.navigate("activity/history") }) }
@@ -234,13 +235,25 @@ fun PaceFitRoot(profile: ProfileViewModel, local: LocalViewModel, activity: Acti
                 composable("privacy") { PrivacyScreen(local, cloud) { nav.navigate("erase") } }
                 composable("erase") { LocalEraseScreen(storage, local, health.saving || remote.busy || sessions.any { it.endedAt == null },
                     profile::resetAfterLocalErase) }
+                composable("integrante3") {
+                    profile.modulesDao?.let { dao ->
+                        Integrante3Screen(dao, health.profile, PaddingValues())
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun Dashboard(local: LocalUiState, sessions: List<ActivitySessionEntity>, name: String?, photo: Any?, activity: () -> Unit) {
+private fun Dashboard(
+    local: LocalUiState,
+    sessions: List<ActivitySessionEntity>,
+    name: String?,
+    photo: Any?,
+    activity: () -> Unit,
+    openIntegrante3: () -> Unit,
+) {
     Page("Tu resumen") {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SocialAvatar(photo, name?.firstOrNull()?.toString().orEmpty(), 48.dp)
@@ -263,7 +276,16 @@ private fun Dashboard(local: LocalUiState, sessions: List<ActivitySessionEntity>
             val finishedToday = sessions.count { it.endedAt?.let(::historyDay) == today }
             MetricGrid(listOf(finishedToday.toString() to "Recorridos finalizados hoy",
                 (local.plogging.size + local.reports.size).toString() to "Registros de ciudad guardados"),
-                 highlightFirst = true)
+                highlightFirst = true)
+        }
+        SurfaceCard {
+            Text("Hidratación, UV y rutas", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Altitud en vivo, agua sugerida, rutas de menor esfuerzo y parámetros.",
+                style = MaterialTheme.typography.bodySmall,
+                color = PaceColors.Muted,
+            )
+            OutlinedButton(openIntegrante3, Modifier.fillMaxWidth()) { Text("Abrir módulo Integrante 3") }
         }
         Image(painterResource(R.drawable.pacefit_route_art), contentDescription = null,
             modifier = Modifier.fillMaxWidth().aspectRatio(320f / 96f).clip(MaterialTheme.shapes.large))
